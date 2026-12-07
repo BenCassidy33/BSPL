@@ -1,0 +1,40 @@
+use std::io::Stdin
+
+enum Token {
+    Add,
+    Sub,
+    Div,
+    Mult,
+
+    Number(int)
+}
+
+// short for calculator
+class Calc {
+    fn parse(line: string): Token[] {
+        // ...
+    }
+
+    fn compute(left: Token, right: Token, op: Token): int {
+        return match op {
+            Token::Add  => left + right,
+            Token::Sub  => left - right,
+            Token::Div  => left / right,
+            Token::Mult => left * right,
+        }
+
+        // ...
+    }
+}
+
+pub fn main() {
+    loop {
+        let line = Stdin::read_line()
+        break if line == "exit"
+        let tokens = Calc::parse()
+
+        println("Result: ", Calc::compute(tokens[0], tokens[2], tokens[0]))
+    }
+
+    println("Thank You For Calculating!")
+}
