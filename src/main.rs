@@ -1,20 +1,27 @@
-use bspl::ast::{Expr, Token};
+use bspl::{
+    ast::{Expr, Stmt, Token},
+    errors::SyntaxError,
+};
 use chumsky::Parser;
 use logos::Logos;
 
-fn main() {
-    let example = "c + a * b";
+fn main() -> miette::Result<()> {
+    let example = std::fs::read_to_string("./examples/calc.bspl").unwrap();
 
     let tokens = Token::lexer(&example)
         .filter_map(|token| token.ok())
         .collect::<Vec<_>>();
 
-    dbg!(&tokens);
-
-    let expr_parser = Expr::parser()
+    let ast = Stmt::parser()
         .parse(tokens.as_slice())
         .into_result()
-        .unwrap();
+        .map_err(|errors| {
+            let error = errors.into_iter().next().unwrap();
 
-    println!("{:#?}", expr_parser);
+            SyntaxError::new(&example, error)
+        })?;
+
+    println!("{:#?}", ast);
+
+    Ok(())
 }

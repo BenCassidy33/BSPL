@@ -52,6 +52,9 @@ pub enum Token {
     #[token("..")]
     Range,
 
+    #[token("..=")]
+    RangeInclusive,
+
     #[token("...")]
     TrippleDots,
 
@@ -187,33 +190,11 @@ pub enum Token {
     #[token("xnor")]
     Xnor,
 
-    #[regex(r"[0-9]+", |lex| lex.slice().parse::<i128>().ok())]
-    #[regex(r"0[xX][0-9a-fA-F]+", |lex| {
-        i128::from_str_radix(&lex.slice()[2..], 16).ok()
-    })]
-    IntegerLiteral(i128),
+    #[token("use")]
+    Use,
 
-    #[regex(r"[0-9]+\.[0-9]+", |lex| lex.slice().parse::<f64>().ok())]
-    #[regex(r"[0-9]+(\.[0-9]+)?[eE][+-]?[0-9]+", |lex| lex.slice().parse::<f64>().ok())]
-    FloatLiteral(f64),
-
-    #[regex(r#""([^"\\]|\\.)*""#, |lex| lex.slice().to_string())]
-    StringLiteral(String),
-
-    #[regex(r"'([^'\\]|\\.)'", parse_char)]
-    CharLiteral(char),
-
-    #[regex(r"[a-zA-Z_][a-zA-Z0-9_]*", |lex| lex.slice().to_string())]
-    Identifier(String),
-
-    #[regex(r"[ \t\n\r]+", logos::skip)]
-    Whitespace,
-
-    #[regex("//", skip_line_comment)]
-    LineComment,
-
-    #[regex(r"/\*([^*]|\*[^/])*\*/", logos::skip)]
-    BlockComment,
+    #[token("namespace")]
+    Namespace,
 
     #[token("int8")]
     Int8,
@@ -264,6 +245,34 @@ pub enum Token {
 
     #[token("native_pointer")]
     NativePointer,
+
+    #[regex(r"[0-9]+", |lex| lex.slice().parse::<i128>().ok())]
+    #[regex(r"0[xX][0-9a-fA-F]+", |lex| {
+        i128::from_str_radix(&lex.slice()[2..], 16).ok()
+    })]
+    IntegerLiteral(i128),
+
+    #[regex(r"[0-9]+\.[0-9]+", |lex| lex.slice().parse::<f64>().ok())]
+    #[regex(r"[0-9]+(\.[0-9]+)?[eE][+-]?[0-9]+", |lex| lex.slice().parse::<f64>().ok())]
+    FloatLiteral(f64),
+
+    #[regex(r#""([^"\\]|\\.)*""#, |lex| lex.slice().to_string())]
+    StringLiteral(String),
+
+    #[regex(r"'([^'\\]|\\.)'", parse_char)]
+    CharLiteral(char),
+
+    #[regex(r"[a-zA-Z_][a-zA-Z0-9_]*", |lex| lex.slice().to_string())]
+    Identifier(String),
+
+    #[regex(r"[ \t\n\r]+", logos::skip)]
+    Whitespace,
+
+    #[regex("//", skip_line_comment)]
+    LineComment,
+
+    #[regex(r"/\*([^*]|\*[^/])*\*/", logos::skip)]
+    BlockComment,
 }
 
 fn skip_line_comment(lex: &mut logos::Lexer<Token>) {
@@ -349,10 +358,33 @@ pub enum Expr {
     Divide(Box<Expr>, Box<Expr>),
     Mod(Box<Expr>, Box<Expr>),
     Exp(Box<Expr>, Box<Expr>),
+
+    Call {
+        callee: Box<Expr>,
+        args: Vec<Expr>,
+    },
+
+    MemberAccess {
+        object: Box<Expr>,
+        member: String,
+        static_access: bool,
+    },
+
+    ArrayAccess {
+        array: Box<Expr>,
+        access: ArrayAccess,
+    },
+}
+
+#[derive(Debug, Clone)]
+pub enum Postfix {
+    MemberAccess { name: String, is_static: bool },
+    Call(Vec<Expr>),
+    ArrayAccess(ArrayAccess),
 }
 
 impl Expr {
-    pub fn parser<'a>() -> impl Parser<'a, &'a [Token], Vec<Expr>> {
+    pub fn parser<'a>() -> impl Parser<'a, &'a [Token], Self, extra::Err<Rich<'a, Token>>> {
         recursive(|expr| {
             let atom = select! {
                 Token::IntegerLiteral(lit) => Expr::Number(Number::Int(lit)),
@@ -361,10 +393,66 @@ impl Expr {
                 Token::CharLiteral(lit) => Expr::CharLiteral(lit),
                 Token::Identifier(lit) => Expr::Identifier(lit),
             }
-            .or(expr.delimited_by(just(Token::ParenOpen), just(Token::ParenClose)));
+            .or(expr
+                .clone()
+                .delimited_by(just(Token::ParenOpen), just(Token::ParenClose)));
 
-            let exp = atom.clone().foldl(
-                just(Token::Exp).then(atom.clone()).repeated(),
+            let args = expr
+                .clone()
+                .separated_by(just(Token::Comma))
+                .allow_trailing()
+                .collect::<Vec<_>>()
+                .delimited_by(just(Token::ParenOpen), just(Token::ParenClose));
+
+            let member_access_non_static = just(Token::Dot)
+                .ignore_then(select! {
+                    Token::Identifier(name) => name
+                })
+                .map(|access| Postfix::MemberAccess {
+                    name: access,
+                    is_static: false,
+                });
+
+            let member_access_static = just(Token::Path)
+                .ignore_then(select! {
+                    Token::Identifier(name) => name
+                })
+                .map(|access| Postfix::MemberAccess {
+                    name: access,
+                    is_static: true,
+                });
+
+            let array_access = ArrayAccess::parser(expr.clone())
+                .map(Postfix::ArrayAccess)
+                .boxed();
+
+            let call = args.map(Postfix::Call);
+
+            let postfix = atom.clone().foldl(
+                member_access_static
+                    .or(member_access_non_static)
+                    .or(call)
+                    .or(array_access)
+                    .repeated(),
+                |expr, operation| match operation {
+                    Postfix::MemberAccess { name, is_static } => Expr::MemberAccess {
+                        object: Box::new(expr),
+                        member: name,
+                        static_access: is_static,
+                    },
+                    Postfix::Call(args) => Expr::Call {
+                        callee: Box::new(expr),
+                        args,
+                    },
+                    Postfix::ArrayAccess(access) => Expr::ArrayAccess {
+                        array: Box::new(expr),
+                        access,
+                    },
+                },
+            );
+
+            let exp = postfix.clone().foldl(
+                just(Token::Exp).then(postfix.clone()).repeated(),
                 |lhs, (_, rhs)| Expr::Exp(Box::new(lhs), Box::new(rhs)),
             );
 
@@ -394,8 +482,105 @@ impl Expr {
                 },
             )
         })
-        .separated_by(just(Token::SemiColon))
-        .allow_trailing()
-        .collect::<Vec<_>>()
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum ArrayAccess {
+    Index(Box<Expr>),
+    RangeAccess {
+        start: i128,
+        end: i128,
+        inclusive: bool,
+    },
+}
+
+impl ArrayAccess {
+    pub fn parser<'a>(
+        expression_parser: impl Parser<'a, &'a [Token], Expr, extra::Err<Rich<'a, Token>>> + Clone,
+    ) -> impl Parser<'a, &'a [Token], Self, extra::Err<Rich<'a, Token>>> {
+        let range_exclusive = select! {
+            Token::IntegerLiteral(val) => val
+        }
+        .then_ignore(just(Token::Range))
+        .then(select! { Token::IntegerLiteral(value) => value })
+        .map(|(start, end)| Self::RangeAccess {
+            start,
+            end,
+            inclusive: false,
+        });
+
+        let range_inclusive = select! {
+            Token::IntegerLiteral(val) => val
+        }
+        .then_ignore(just(Token::RangeInclusive))
+        .then(select! { Token::IntegerLiteral(value) => value})
+        .map(|(start, end)| Self::RangeAccess {
+            start,
+            end,
+            inclusive: true,
+        });
+
+        let expression = expression_parser.map(|expr| Self::Index(Box::new(expr)));
+
+        range_inclusive
+            .or(range_exclusive)
+            .or(expression)
+            .delimited_by(just(Token::BracketOpen), just(Token::BracketClose))
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum Stmt {
+    Return(Expr),
+    Use(UseStmt),
+    Expression(Expr),
+}
+
+impl Stmt {
+    pub fn parser<'a>() -> impl Parser<'a, &'a [Token], Vec<Self>, extra::Err<Rich<'a, Token>>> {
+        let use_stmt = UseStmt::parser().map(Stmt::Use);
+
+        let return_stmt = just(Token::Return)
+            .ignore_then(Expr::parser())
+            .map(Stmt::Return);
+
+        let expr_stmt = Expr::parser().map(Stmt::Expression);
+
+        return_stmt
+            .or(use_stmt)
+            .or(expr_stmt)
+            .separated_by(just(Token::SemiColon))
+            .allow_trailing()
+            .collect::<Vec<_>>()
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum UseKind {
+    Import,
+}
+
+#[derive(Debug, Clone)]
+pub struct UseStmt {
+    path: Vec<String>,
+    kind: UseKind,
+}
+
+impl UseStmt {
+    pub fn parser<'a>() -> impl Parser<'a, &'a [Token], Self, extra::Err<Rich<'a, Token>>> {
+        let ident = select! {
+            Token::Identifier(ident) => ident
+        };
+
+        let path = ident
+            .separated_by(just(Token::Path))
+            .at_least(1)
+            .collect::<Vec<_>>();
+
+        just(Token::Use).ignore_then(path).map(|path| Self {
+            path,
+            kind: UseKind::Import,
+        })
     }
 }

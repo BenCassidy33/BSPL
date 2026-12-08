@@ -1,4 +1,4 @@
-use std::io::Stdin
+use std::io::Stdin;
 
 enum Token {
     Add,
