@@ -1,4 +1,4 @@
-use chumsky::prelude::*;
+use chumsky::{combinator::To, prelude::*, primitive::select};
 use logos::Logos;
 
 #[derive(Debug, Logos, Clone, PartialEq)]
@@ -18,6 +18,15 @@ pub enum Token {
 
     #[token("fn")]
     Fn,
+
+    #[token("await")]
+    Await,
+
+    #[token("async")]
+    Async,
+
+    #[token("defer")]
+    Defer,
 
     #[token("self")]
     SelfRef,
@@ -69,6 +78,12 @@ pub enum Token {
 
     #[token("-")]
     Minus,
+
+    #[token("++")]
+    Increment,
+
+    #[token("--")]
+    Decrement,
 
     #[token("%")]
     Mod,
@@ -309,278 +324,213 @@ fn parse_char(lex: &mut logos::Lexer<Token>) -> Option<char> {
     }
 }
 
-macro_rules! impl_from_number {
-    ($($ty:ty => $var:ident),* $(,)?) => {
-        $(
-            impl From<$ty> for Number {
-                fn from(value: $ty) -> Self {
-                    Self::$var(value.into())
-                }
-            }
-        )*
-    };
-}
-
-#[derive(Debug, Clone, Copy)]
-pub enum Number {
-    Int(i128),
-    UInt(u128),
-    Float(f64),
-}
-
-impl_from_number! {
-    i8 => Int,
-    i16 => Int,
-    i32 => Int,
-    i64 => Int,
-    i128 => Int,
-
-    u8 => UInt,
-    u16 => UInt,
-    u32 => UInt,
-    u64 => UInt,
-    u128 => UInt,
-
-    f32 => Float,
-    f64 => Float,
+pub trait Parsable<O = Self>: Sized {
+    fn parser<'src>() -> impl Parser<'src, &'src [Token], O, extra::Err<Rich<'src, Token>>>;
 }
 
 #[derive(Debug, Clone)]
 pub enum Expr {
     Identifier(String),
-    Number(Number),
+    NumberLiteral(i128),
+    FloatLiteral(f64),
     StringLiteral(String),
     CharLiteral(char),
 
-    Add(Box<Expr>, Box<Expr>),
-    Subtract(Box<Expr>, Box<Expr>),
-    Multiply(Box<Expr>, Box<Expr>),
-    Divide(Box<Expr>, Box<Expr>),
-    Mod(Box<Expr>, Box<Expr>),
-    Exp(Box<Expr>, Box<Expr>),
+    UnaryOp(Box<UnaryOp>),
+    BinaryOp(Box<BinaryOp>),
 
-    Call {
-        callee: Box<Expr>,
-        args: Vec<Expr>,
-    },
+    Postfix(Box<Postfix>),
+}
 
-    MemberAccess {
-        object: Box<Expr>,
-        member: String,
-        static_access: bool,
-    },
+impl Parsable for Expr {
+    fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
+        recursive(|expr| {
+            let grouped = expr
+                .clone()
+                .delimited_by(just(Token::ParenOpen), just(Token::ParenClose));
 
-    ArrayAccess {
-        array: Box<Expr>,
-        access: ArrayAccess,
-    },
+            let ident = select! {
+                Token::Identifier(ident) => Self::Identifier(ident)
+            };
+
+            let atom = choice((
+                ident,
+                select! {
+                    Token::IntegerLiteral(lit) => Self::NumberLiteral(lit),
+                    Token::FloatLiteral(lit) => Self::FloatLiteral(lit),
+                    Token::StringLiteral(lit) => Self::StringLiteral(lit),
+                    Token::CharLiteral(lit) => Self::CharLiteral(lit)
+                },
+                grouped.clone(),
+            ));
+
+            let postfix = {
+                let member_access = just(Token::Dot)
+                    .to(false)
+                    .or(just(Token::Path).to(true))
+                    .then(ident.clone())
+                    .map(|(kind, target)| (PostfixKind::MemberAccess(kind), Some(target)));
+
+                let array_access = expr
+                    .clone()
+                    .delimited_by(just(Token::BracketOpen), just(Token::BracketClose))
+                    .map(|index| (PostfixKind::Index, Some(index)));
+
+                let function_call = expr
+                    .clone()
+                    .separated_by(just(Token::Comma))
+                    .collect::<Vec<_>>()
+                    .delimited_by(just(Token::ParenOpen), just(Token::ParenClose))
+                    .map(|args| (PostfixKind::FunctionCall(args), None));
+
+                let inc = just(Token::Increment).to((PostfixKind::Increment, None));
+                let dec = just(Token::Decrement).to((PostfixKind::Decrement, None));
+
+                let ttry = just(Token::Bang)
+                    .to(TryKind::Result)
+                    .or(just(Token::QMark).to(TryKind::Option))
+                    .map(|kind| (PostfixKind::Try(kind), None));
+
+                let postfix_op =
+                    choice((function_call, ttry, array_access, member_access, inc, dec));
+
+                atom.clone().foldl(postfix_op.repeated(), |subject, op| {
+                    let postfix = match op {
+                        (PostfixKind::FunctionCall(args), None) => Postfix::FunctionCall {
+                            callee: subject,
+                            args,
+                        },
+                        (PostfixKind::Index, Some(index)) => Postfix::Index { subject, index },
+                        (PostfixKind::MemberAccess(is_static_access), Some(target)) => {
+                            Postfix::MemberAccess {
+                                subject,
+                                target,
+                                is_static_access,
+                            }
+                        }
+                        (PostfixKind::Try(try_kind), None) => Postfix::Try(subject, try_kind),
+                        (PostfixKind::Increment, None) => Postfix::Increment(subject),
+                        (PostfixKind::Decrement, None) => Postfix::Decrement(subject),
+
+                        _ => unreachable!(),
+                    };
+
+                    Self::Postfix(Box::new(postfix))
+                })
+            };
+
+            let unary = choice((
+                just(Token::Minus).to(0),
+                just(Token::Bang).to(1),
+                just(Token::Star).to(2),
+                just(Token::Amp).to(3),
+            ))
+            .then(postfix.clone().or(atom.clone()))
+            .map(|(op, expr)| {
+                Expr::UnaryOp(Box::new(match op {
+                    0 => UnaryOp::Negate(expr),
+                    1 => UnaryOp::Not(expr),
+                    2 => UnaryOp::Deref(expr),
+                    3 => UnaryOp::Ref(expr),
+
+                    _ => unreachable!(),
+                }))
+            });
+
+            let binary = {
+                let bin_op = select! {
+                    Token::Exp => BinOp::Exp,
+                    Token::Mod => BinOp::Mod,
+                    Token::Star => BinOp::Mult,
+                    Token::Slash => BinOp::Div,
+                    Token::Plus => BinOp::Add,
+                    Token::Minus => BinOp::Sub,
+
+                    Token::And => BinOp::And,
+                    Token::Or => BinOp::Or,
+                    Token::Xor => BinOp::Xor,
+                    Token::Nand => BinOp::Nand,
+                    Token::Nor => BinOp::Nor,
+                    Token::Xnor => BinOp::Xnor,
+                };
+
+                choice((unary.clone(), postfix.clone(), atom.clone()))
+                    .foldl(bin_op.then(expr.clone()).repeated(), |left, (op, right)| {
+                        Self::BinaryOp(Box::new(BinaryOp { op, left, right }))
+                    })
+            };
+
+            choice((binary, unary, postfix, atom))
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum UnaryOp {
+    Not(Expr),
+    Negate(Expr),
+    Deref(Expr),
+    Ref(Expr),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BinOp {
+    Exp,
+    Mod,
+    Mult,
+    Div,
+    Add,
+    Sub,
+    And,
+    Or,
+    Xor,
+    Nand,
+    Nor,
+    Xnor,
+}
+
+#[derive(Debug, Clone)]
+pub struct BinaryOp {
+    op: BinOp,
+    left: Expr,
+    right: Expr,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TryKind {
+    Result,
+    Option,
+}
+
+#[derive(Debug, Clone)]
+pub enum PostfixKind {
+    FunctionCall(Vec<Expr>),
+    Index,
+    MemberAccess(bool),
+    Try(TryKind),
+    Increment,
+    Decrement,
 }
 
 #[derive(Debug, Clone)]
 pub enum Postfix {
-    MemberAccess { name: String, is_static: bool },
-    Call(Vec<Expr>),
-    ArrayAccess(ArrayAccess),
-}
-
-impl Expr {
-    pub fn parser<'a>() -> impl Parser<'a, &'a [Token], Self, extra::Err<Rich<'a, Token>>> {
-        recursive(|expr| {
-            let atom = select! {
-                Token::IntegerLiteral(lit) => Expr::Number(Number::Int(lit)),
-                Token::FloatLiteral(lit) => Expr::Number(Number::Float(lit)),
-                Token::StringLiteral(lit) => Expr::StringLiteral(lit),
-                Token::CharLiteral(lit) => Expr::CharLiteral(lit),
-                Token::Identifier(lit) => Expr::Identifier(lit),
-            }
-            .or(expr
-                .clone()
-                .delimited_by(just(Token::ParenOpen), just(Token::ParenClose)));
-
-            let args = expr
-                .clone()
-                .separated_by(just(Token::Comma))
-                .allow_trailing()
-                .collect::<Vec<_>>()
-                .delimited_by(just(Token::ParenOpen), just(Token::ParenClose));
-
-            let member_access_non_static = just(Token::Dot)
-                .ignore_then(select! {
-                    Token::Identifier(name) => name
-                })
-                .map(|access| Postfix::MemberAccess {
-                    name: access,
-                    is_static: false,
-                });
-
-            let member_access_static = just(Token::Path)
-                .ignore_then(select! {
-                    Token::Identifier(name) => name
-                })
-                .map(|access| Postfix::MemberAccess {
-                    name: access,
-                    is_static: true,
-                });
-
-            let array_access = ArrayAccess::parser(expr.clone())
-                .map(Postfix::ArrayAccess)
-                .boxed();
-
-            let call = args.map(Postfix::Call);
-
-            let postfix = atom.clone().foldl(
-                member_access_static
-                    .or(member_access_non_static)
-                    .or(call)
-                    .or(array_access)
-                    .repeated(),
-                |expr, operation| match operation {
-                    Postfix::MemberAccess { name, is_static } => Expr::MemberAccess {
-                        object: Box::new(expr),
-                        member: name,
-                        static_access: is_static,
-                    },
-                    Postfix::Call(args) => Expr::Call {
-                        callee: Box::new(expr),
-                        args,
-                    },
-                    Postfix::ArrayAccess(access) => Expr::ArrayAccess {
-                        array: Box::new(expr),
-                        access,
-                    },
-                },
-            );
-
-            let exp = postfix.clone().foldl(
-                just(Token::Exp).then(postfix.clone()).repeated(),
-                |lhs, (_, rhs)| Expr::Exp(Box::new(lhs), Box::new(rhs)),
-            );
-
-            let product = exp.clone().foldl(
-                just(Token::Star)
-                    .or(just(Token::Slash))
-                    .or(just(Token::Mod))
-                    .then(exp.clone())
-                    .repeated(),
-                |lhs, (op, rhs)| match op {
-                    Token::Star => Expr::Multiply(Box::new(lhs), Box::new(rhs)),
-                    Token::Slash => Expr::Divide(Box::new(lhs), Box::new(rhs)),
-                    Token::Mod => Expr::Mod(Box::new(lhs), Box::new(rhs)),
-                    _ => unreachable!(),
-                },
-            );
-
-            product.clone().foldl(
-                just(Token::Plus)
-                    .or(just(Token::Minus))
-                    .then(product.clone())
-                    .repeated(),
-                |lhs, (op, rhs)| match op {
-                    Token::Plus => Expr::Add(Box::new(lhs), Box::new(rhs)),
-                    Token::Minus => Expr::Subtract(Box::new(lhs), Box::new(rhs)),
-                    _ => unreachable!(),
-                },
-            )
-        })
-    }
-}
-
-#[derive(Debug, Clone)]
-pub enum ArrayAccess {
-    Index(Box<Expr>),
-    RangeAccess {
-        start: i128,
-        end: i128,
-        inclusive: bool,
+    FunctionCall {
+        callee: Expr,
+        args: Vec<Expr>,
     },
-}
 
-impl ArrayAccess {
-    pub fn parser<'a>(
-        expression_parser: impl Parser<'a, &'a [Token], Expr, extra::Err<Rich<'a, Token>>> + Clone,
-    ) -> impl Parser<'a, &'a [Token], Self, extra::Err<Rich<'a, Token>>> {
-        let range_exclusive = select! {
-            Token::IntegerLiteral(val) => val
-        }
-        .then_ignore(just(Token::Range))
-        .then(select! { Token::IntegerLiteral(value) => value })
-        .map(|(start, end)| Self::RangeAccess {
-            start,
-            end,
-            inclusive: false,
-        });
+    Index {
+        subject: Expr,
+        index: Expr,
+    },
 
-        let range_inclusive = select! {
-            Token::IntegerLiteral(val) => val
-        }
-        .then_ignore(just(Token::RangeInclusive))
-        .then(select! { Token::IntegerLiteral(value) => value})
-        .map(|(start, end)| Self::RangeAccess {
-            start,
-            end,
-            inclusive: true,
-        });
+    MemberAccess {
+        subject: Expr,
+        target: Expr,
+        is_static_access: bool,
+    },
 
-        let expression = expression_parser.map(|expr| Self::Index(Box::new(expr)));
-
-        range_inclusive
-            .or(range_exclusive)
-            .or(expression)
-            .delimited_by(just(Token::BracketOpen), just(Token::BracketClose))
-    }
-}
-
-#[derive(Debug, Clone)]
-pub enum Stmt {
-    Return(Expr),
-    Use(UseStmt),
-    Expression(Expr),
-}
-
-impl Stmt {
-    pub fn parser<'a>() -> impl Parser<'a, &'a [Token], Vec<Self>, extra::Err<Rich<'a, Token>>> {
-        let use_stmt = UseStmt::parser().map(Stmt::Use);
-
-        let return_stmt = just(Token::Return)
-            .ignore_then(Expr::parser())
-            .map(Stmt::Return);
-
-        let expr_stmt = Expr::parser().map(Stmt::Expression);
-
-        return_stmt
-            .or(use_stmt)
-            .or(expr_stmt)
-            .separated_by(just(Token::SemiColon))
-            .allow_trailing()
-            .collect::<Vec<_>>()
-    }
-}
-
-#[derive(Debug, Clone)]
-pub enum UseKind {
-    Import,
-}
-
-#[derive(Debug, Clone)]
-pub struct UseStmt {
-    path: Vec<String>,
-    kind: UseKind,
-}
-
-impl UseStmt {
-    pub fn parser<'a>() -> impl Parser<'a, &'a [Token], Self, extra::Err<Rich<'a, Token>>> {
-        let ident = select! {
-            Token::Identifier(ident) => ident
-        };
-
-        let path = ident
-            .separated_by(just(Token::Path))
-            .at_least(1)
-            .collect::<Vec<_>>();
-
-        just(Token::Use).ignore_then(path).map(|path| Self {
-            path,
-            kind: UseKind::Import,
-        })
-    }
+    Try(Expr, TryKind),
+    Increment(Expr),
+    Decrement(Expr),
 }
