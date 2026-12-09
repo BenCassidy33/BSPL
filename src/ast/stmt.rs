@@ -1,4 +1,4 @@
-use crate::ast::{Expr, Token};
+use crate::ast::{Expr, Ident, Token};
 use chumsky::prelude::*;
 
 #[derive(Debug, Clone)]
@@ -19,6 +19,7 @@ pub struct BlockStmt {
 #[derive(Debug, Clone)]
 pub enum Stmt {
     Expr(Expr),
+    VariableDecl(Box<VariableDecleration>),
 
     Jump {
         kind: JumpStmtKind,
@@ -50,6 +51,7 @@ impl Stmt {
     pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
         recursive(|stmt| {
             let expr = Expr::parser().boxed();
+            let ident = Ident::parser().boxed();
 
             let jump = choice((
                 just(Token::Break).to(JumpStmtKind::Break),
@@ -118,7 +120,38 @@ impl Stmt {
                 .ignore_then(expr.clone().or_not())
                 .map(|body| Self::Return { body });
 
+            let ty_parser = just(Token::Amp)
+                .or(just(Token::Star))
+                .or_not()
+                .then(just(Token::Mut).or_not())
+                .then(ident.clone())
+                .map(|((ref_kw, mut_kw), ident)| Ty {
+                    ty_ident: ident,
+                    is_mut: mut_kw.is_some(),
+                    is_ref: ref_kw.as_ref().is_some_and(|kw| *kw == Token::Amp),
+                    is_ptr: ref_kw.as_ref().is_some_and(|kw| *kw == Token::Star),
+                });
+
+            // TODO: Custom Type Parser
+            let var_decl = choice((just(Token::Let), just(Token::Const), just(Token::Static)))
+                .then(just(Token::Mut).or_not())
+                .then(ident.clone())
+                .then(just(Token::Colon).ignore_then(ty_parser.clone()).or_not())
+                .then_ignore(just(Token::Assign))
+                .then(body.clone())
+                .map(|((((decl_prefix, mut_kw), ident), ty), body)| {
+                    Self::VariableDecl(Box::new(VariableDecleration {
+                        is_const: decl_prefix == Token::Const,
+                        is_static: decl_prefix == Token::Static,
+                        is_mut: mut_kw.is_some(),
+                        ident,
+                        ty,
+                        body,
+                    }))
+                });
+
             choice((
+                var_decl,
                 return_stmt,
                 if_stmt,
                 while_stmt,
@@ -130,4 +163,22 @@ impl Stmt {
             ))
         })
     }
+}
+
+#[derive(Debug, Clone)]
+pub struct Ty {
+    ty_ident: Ident,
+    is_mut: bool,
+    is_ref: bool,
+    is_ptr: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct VariableDecleration {
+    is_const: bool,
+    is_static: bool,
+    is_mut: bool,
+    ident: Ident,
+    ty: Option<Ty>,
+    body: Stmt,
 }

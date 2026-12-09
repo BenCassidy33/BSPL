@@ -3,8 +3,19 @@ use chumsky::prelude::*;
 use crate::ast::Token;
 
 #[derive(Debug, Clone)]
+pub struct Ident(String);
+
+impl Ident {
+    pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
+        select! {
+            Token::Identifier(ident) => Self(ident)
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
 pub enum Expr {
-    Identifier(String),
+    Identifier(Ident),
     NumberLiteral(i128),
     FloatLiteral(f64),
     StringLiteral(String),
@@ -24,11 +35,11 @@ impl Expr {
                 .delimited_by(just(Token::ParenOpen), just(Token::ParenClose));
 
             let ident = select! {
-                Token::Identifier(ident) => Self::Identifier(ident)
+                Token::Identifier(ident) => Self::Identifier(Ident(ident))
             };
 
             let atom = choice((
-                ident,
+                ident.clone(),
                 select! {
                     Token::IntegerLiteral(lit) => Self::NumberLiteral(lit),
                     Token::FloatLiteral(lit) => Self::FloatLiteral(lit),
