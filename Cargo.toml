@@ -6,6 +6,10 @@ edition = "2024"
 [dependencies]
 anyhow = "1.0.105"
 chumsky = { version = "0.14.2", features = ["lexical-numbers", "bytes"] }
+cranelift = "0.138.1"
+cranelift-frontend = "0.138.1"
+cranelift-jit = "0.138.1"
+cranelift-module = "0.138.1"
 logos = "0.16.2"
 miette = { version = "7.6.0", features = ["fancy"] }
 thiserror = "2.0.21"
