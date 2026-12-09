@@ -105,6 +105,12 @@ pub enum Token {
     #[token("==")]
     Equals,
 
+    #[token("<=")]
+    LtEquals,
+
+    #[token("!=")]
+    NotEquals,
+
     #[token("->")]
     Arrow,
 
@@ -167,6 +173,9 @@ pub enum Token {
 
     #[token("else")]
     Else,
+
+    #[token("when")]
+    When,
 
     #[token("for")]
     For,

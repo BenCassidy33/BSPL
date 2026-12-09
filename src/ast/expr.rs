@@ -12,7 +12,7 @@ pub enum Expr {
 
     UnaryOp(Box<UnaryOp>),
     BinaryOp(Box<BinaryOp>),
-
+    Equality(Box<Equality>),
     Postfix(Box<Postfix>),
 }
 
@@ -93,6 +93,20 @@ impl Expr {
                 })
             };
 
+            // TODO: Fix This:
+            let equality = atom
+                .clone()
+                .then(choice((
+                    just(Token::Equals).to(EqualityOp::Eq),
+                    just(Token::NotEquals).to(EqualityOp::NotEq),
+                    just(Token::CaretOpen).to(EqualityOp::LessThan),
+                    just(Token::CaretClose).to(EqualityOp::GreaterThan),
+                    just(Token::LtEquals).to(EqualityOp::LessThanEq),
+                    just(Token::FatArrow).to(EqualityOp::GreaterThanEq),
+                )))
+                .then(expr.clone())
+                .map(|((left, op), right)| Expr::Equality(Box::new(Equality { op, left, right })));
+
             let unary = choice((
                 just(Token::Minus).to(0),
                 just(Token::Bang).to(1),
@@ -134,7 +148,7 @@ impl Expr {
                     })
             };
 
-            choice((binary, unary, postfix, atom))
+            choice((equality, binary, unary, postfix, atom))
         })
     }
 }
@@ -184,6 +198,23 @@ pub enum PostfixKind {
     Try(TryKind),
     Increment,
     Decrement,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EqualityOp {
+    Eq,
+    NotEq,
+    LessThan,
+    GreaterThan,
+    LessThanEq,
+    GreaterThanEq,
+}
+
+#[derive(Debug, Clone)]
+pub struct Equality {
+    op: EqualityOp,
+    left: Expr,
+    right: Expr,
 }
 
 #[derive(Debug, Clone)]

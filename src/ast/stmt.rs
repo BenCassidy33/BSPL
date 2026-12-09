@@ -28,7 +28,21 @@ pub enum Stmt {
     Block(BlockStmt),
 
     If {
-        cases: Vec<(Expr, BlockStmt)>,
+        base_case: Expr,
+        body: Box<Stmt>,
+    },
+
+    When {
+        base_case: Expr,
+        body: Box<Stmt>,
+    },
+
+    Loop {
+        body: Box<Stmt>,
+    },
+
+    Return {
+        body: Option<Expr>,
     },
 }
 
@@ -54,7 +68,66 @@ impl Stmt {
                 .delimited_by(just(Token::BraceOpen), just(Token::BraceClose))
                 .map(|stmts| Self::Block(BlockStmt { stmts }));
 
-            choice((block, jump, expr.map(Self::Expr)))
+            let body = block.clone().or(stmt.clone());
+
+            // TODO: Replace with with a custom if case statement parser
+            // TODO: Else If Statements
+            let if_stmt = just(Token::If)
+                .ignore_then(expr.clone())
+                .then(
+                    body.clone()
+                        .delimited_by(just(Token::ParenOpen), just(Token::ParenClose))
+                        .or(body.clone()),
+                )
+                .map(|(base_case, body)| Self::If {
+                    base_case,
+                    body: Box::new(body),
+                });
+
+            let when_stmt = just(Token::When)
+                .ignore_then(expr.clone())
+                .then(
+                    body.clone()
+                        .delimited_by(just(Token::ParenOpen), just(Token::ParenClose))
+                        .or(body.clone()),
+                )
+                .map(|(base_case, body)| Self::When {
+                    base_case,
+                    body: Box::new(body),
+                });
+
+            let while_stmt = just(Token::While)
+                .ignore_then(expr.clone())
+                .then(
+                    body.clone()
+                        .delimited_by(just(Token::ParenOpen), just(Token::ParenClose))
+                        .or(body.clone()),
+                )
+                .map(|(base_case, body)| Self::When {
+                    base_case,
+                    body: Box::new(body),
+                });
+
+            let loop_stmt = just(Token::Loop)
+                .ignore_then(block.clone().or(stmt.clone()))
+                .map(|body| Self::Loop {
+                    body: Box::new(body),
+                });
+
+            let return_stmt = just(Token::Return)
+                .ignore_then(expr.clone().or_not())
+                .map(|body| Self::Return { body });
+
+            choice((
+                return_stmt,
+                if_stmt,
+                while_stmt,
+                when_stmt,
+                loop_stmt,
+                block,
+                jump,
+                expr.map(Self::Expr),
+            ))
         })
     }
 }
