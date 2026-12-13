@@ -165,6 +165,9 @@ pub enum Token {
     #[token("impl")]
     Impl,
 
+    #[token("match")]
+    Match,
+
     #[token("if")]
     If,
 
@@ -287,11 +290,11 @@ pub enum Token {
     #[token("native_pointer")]
     NativePointer,
 
-    #[regex(r"[0-9]+", |lex| lex.slice().parse::<i128>().ok())]
+    #[regex(r"[0-9]+", |lex| lex.slice().parse::<u128>().ok())]
     #[regex(r"0[xX][0-9a-fA-F]+", |lex| {
-        i128::from_str_radix(&lex.slice()[2..], 16).ok()
+        u128::from_str_radix(&lex.slice()[2..], 16).ok()
     })]
-    IntegerLiteral(i128),
+    IntegerLiteral(u128),
 
     #[regex(r"[0-9]+\.[0-9]+", |lex| lex.slice().parse::<f64>().ok())]
     #[regex(r"[0-9]+(\.[0-9]+)?[eE][+-]?[0-9]+", |lex| lex.slice().parse::<f64>().ok())]

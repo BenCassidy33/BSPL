@@ -8,15 +8,12 @@ use logos::Logos;
 fn main() -> miette::Result<()> {
     // let example = std::fs::read_to_string("./examples/calc.bspl").unwrap();
 
-    let example = r#"
-if a == b {
-
-} else if b == c {
-
-} else {
-
-}
-        "#;
+    let example = r#"match a {
+        0..1 => print("Hello!"),
+        n => {
+            print("{:?}", n)
+        }
+    }"#;
     dbg!(example);
     let tokens = Token::lexer(example)
         .filter_map(|token| token.ok())

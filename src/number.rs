@@ -1,8 +1,19 @@
+use crate::ast::Token;
+use chumsky::prelude::*;
+
 #[derive(Debug, Clone, Copy)]
 pub enum Number {
-    Int(i128),
-    UInt(u128),
+    Int(u128),
     Float(f64),
+}
+
+impl Number {
+    pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
+        select! {
+            Token::IntegerLiteral(lit) => Self::Int(lit),
+            Token::FloatLiteral(lit) => Self::Float(lit)
+        }
+    }
 }
 
 macro_rules! impl_from_number {
@@ -18,17 +29,11 @@ macro_rules! impl_from_number {
 }
 
 impl_from_number! {
-    i8 => Int,
-    i16 => Int,
-    i32 => Int,
-    i64 => Int,
-    i128 => Int,
-
-    u8 => UInt,
-    u16 => UInt,
-    u32 => UInt,
-    u64 => UInt,
-    u128 => UInt,
+    u8 => Int,
+    u16 => Int,
+    u32 => Int,
+    u64 => Int,
+    u128 => Int,
 
     f32 => Float,
     f64 => Float,

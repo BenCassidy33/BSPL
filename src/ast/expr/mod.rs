@@ -1,6 +1,6 @@
 use chumsky::prelude::*;
 
-use crate::ast::Token;
+use crate::{ast::Token, number::Number};
 
 #[derive(Debug, Clone)]
 pub enum Ident {
@@ -29,8 +29,7 @@ impl Ident {
 #[derive(Debug, Clone)]
 pub enum Expr {
     Identifier(Ident),
-    NumberLiteral(i128),
-    FloatLiteral(f64),
+    NumberLiteral(Number),
     StringLiteral(String),
     CharLiteral(char),
 
@@ -52,8 +51,8 @@ impl Expr {
             let atom = choice((
                 ident.clone().map(Self::Identifier),
                 select! {
-                    Token::IntegerLiteral(lit) => Self::NumberLiteral(lit),
-                    Token::FloatLiteral(lit) => Self::FloatLiteral(lit),
+                    Token::IntegerLiteral(lit) => Self::NumberLiteral(Number::Int(lit)),
+                    Token::FloatLiteral(lit) => Self::NumberLiteral(Number::Float(lit)),
                     Token::StringLiteral(lit) => Self::StringLiteral(lit),
                     Token::CharLiteral(lit) => Self::CharLiteral(lit)
                 },

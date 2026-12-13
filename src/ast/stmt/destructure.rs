@@ -1,0 +1,121 @@
+//TODO: Add use of '...' to ignore parts of a structure
+
+use chumsky::prelude::*;
+use either::Either;
+
+use crate::ast::{Ident, Stmt, Token};
+
+#[derive(Debug, Clone)]
+pub struct StructDestructPart {
+    struct_member_ident: Ident,
+    new_ident: Either<Destructure, Ident>,
+}
+
+impl StructDestructPart {
+    pub fn parser<'src>(
+        destruct: impl Parser<'src, &'src [Token], Destructure, extra::Err<Rich<'src, Token>>>
+        + Clone
+        + 'src,
+    ) -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
+        let ident = Ident::parser().boxed();
+
+        ident
+            .clone()
+            .then_ignore(just(Token::Colon))
+            .then(choice((
+                destruct.map(Either::Left),
+                ident.clone().map(Either::Right),
+            )))
+            .map(|(smi, ni)| Self {
+                struct_member_ident: smi,
+                new_ident: ni,
+            })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum DestructPart {
+    Ident(Ident),
+    Destruct(Destructure),
+    Rest,
+}
+
+impl DestructPart {
+    pub fn parser<'src>(
+        destruct: impl Parser<'src, &'src [Token], Destructure, extra::Err<Rich<'src, Token>>>
+        + Clone
+        + 'src,
+    ) -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
+        choice((
+            Ident::parser().map(Self::Ident),
+            destruct.map(Self::Destruct),
+        ))
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum Destructure {
+    Struct {
+        struct_ident: Ident,
+        parts: Vec<StructDestructPart>,
+    },
+
+    TupleStruct {
+        struct_ident: Ident,
+        parts: Vec<StructDestructPart>,
+    },
+
+    Tuple(Vec<DestructPart>),
+    Array(Vec<DestructPart>),
+}
+
+impl Destructure {
+    pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
+        recursive(|destruct| {
+            let ident = Ident::parser().boxed();
+            let sdp = StructDestructPart::parser(destruct.clone()).boxed();
+            let tdp = DestructPart::parser(destruct.clone()).boxed();
+
+            let struct_destruct = ident
+                .clone()
+                .then(
+                    sdp.clone()
+                        .separated_by(just(Token::Comma))
+                        .collect::<Vec<_>>()
+                        .delimited_by(just(Token::BraceOpen), just(Token::BraceClose)),
+                )
+                .map(|(struct_ident, parts)| Self::Struct {
+                    struct_ident,
+                    parts,
+                });
+
+            let tuple_struct_destruct = ident
+                .clone()
+                .then(
+                    sdp.separated_by(just(Token::Comma))
+                        .collect::<Vec<_>>()
+                        .delimited_by(just(Token::ParenOpen), just(Token::ParenClose)),
+                )
+                .map(|(struct_ident, parts)| Self::TupleStruct {
+                    struct_ident,
+                    parts,
+                });
+
+            let tuple_destruct = tdp
+                .clone()
+                .separated_by(just(Token::Comma))
+                .collect::<Vec<_>>()
+                .delimited_by(just(Token::ParenOpen), just(Token::ParenClose))
+                .map(Self::Tuple);
+
+            let array_destruct = tdp
+                .clone()
+                .separated_by(just(Token::Comma))
+                .collect::<Vec<_>>()
+                .delimited_by(just(Token::BraceOpen), just(Token::BracketClose))
+                .map(Self::Tuple);
+
+            choice((struct_destruct, array_destruct, tuple_destruct))
+        })
+    }
+}

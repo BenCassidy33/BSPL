@@ -1,13 +1,25 @@
 use chumsky::prelude::*;
+use either::Either;
 
-use crate::ast::{Ident, Stmt, Token, block_stmt::BlockStmt, ty_decl::Ty};
+use crate::ast::{
+    Ident, Stmt, Token,
+    block_stmt::BlockStmt,
+    destructure::{self, Destructure},
+    ty_decl::Ty,
+};
+
+#[derive(Debug, Clone)]
+pub enum VarIdentKind {
+    Ident(Ident),
+    Destructure(Destructure),
+}
 
 #[derive(Debug, Clone)]
 pub struct VariableDecleration {
     is_const: bool,
     is_static: bool,
     is_mut: bool,
-    ident: Ident,
+    ident: VarIdentKind,
     ty: Option<Ty>,
     body: Stmt,
 }
@@ -17,13 +29,17 @@ impl VariableDecleration {
         stmt: impl Parser<'src, &'src [Token], Stmt, extra::Err<Rich<'src, Token>>> + Clone + 'src,
     ) -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
         let ident = Ident::parser().boxed();
+        let destructure = Destructure::parser().boxed();
         let ty = Ty::parser(stmt.clone()).boxed();
         let block = BlockStmt::parser(stmt.clone()).boxed();
         let body = block.clone().map(Stmt::Block).or(stmt.clone());
 
         choice((just(Token::Let), just(Token::Const), just(Token::Static)))
             .then(just(Token::Mut).or_not())
-            .then(ident.clone())
+            .then(choice((
+                destructure.clone().map(VarIdentKind::Destructure),
+                ident.clone().map(VarIdentKind::Ident),
+            )))
             .then(just(Token::Colon).ignore_then(ty).or_not())
             .then_ignore(just(Token::Assign))
             .then(body.clone())
