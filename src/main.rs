@@ -8,7 +8,7 @@ use logos::Logos;
 fn main() -> miette::Result<()> {
     // let example = std::fs::read_to_string("./examples/calc.bspl").unwrap();
 
-    let example = r#"const x = 5"#;
+    let example = r#"fn main(argc: int, argv: string): Option<Main> {}"#;
     dbg!(example);
     let tokens = Token::lexer(example)
         .filter_map(|token| token.ok())

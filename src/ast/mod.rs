@@ -228,6 +228,15 @@ pub enum Token {
     #[token("namespace")]
     Namespace,
 
+    #[token("int")]
+    Int,
+
+    #[token("uint")]
+    Uint,
+
+    #[token("float")]
+    Float,
+
     #[token("int8")]
     Int8,
 

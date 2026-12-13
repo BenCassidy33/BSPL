@@ -3,13 +3,26 @@ use chumsky::prelude::*;
 use crate::ast::Token;
 
 #[derive(Debug, Clone)]
-pub struct Ident(String);
+pub enum Ident {
+    Ident(String),
+    Path(Vec<String>),
+}
 
 impl Ident {
     pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
         select! {
-            Token::Identifier(ident) => Self(ident)
+            Token::Identifier(ident) => ident
         }
+        .separated_by(just(Token::Path))
+        .at_least(1)
+        .collect::<Vec<_>>()
+        .map(|mut path| {
+            if path.len() == 1 {
+                Self::Ident(path.pop().unwrap())
+            } else {
+                Self::Path(path)
+            }
+        })
     }
 }
 
@@ -34,12 +47,10 @@ impl Expr {
                 .clone()
                 .delimited_by(just(Token::ParenOpen), just(Token::ParenClose));
 
-            let ident = select! {
-                Token::Identifier(ident) => Self::Identifier(Ident(ident))
-            };
+            let ident = Ident::parser().boxed();
 
             let atom = choice((
-                ident.clone(),
+                ident.clone().map(Self::Identifier),
                 select! {
                     Token::IntegerLiteral(lit) => Self::NumberLiteral(lit),
                     Token::FloatLiteral(lit) => Self::FloatLiteral(lit),
@@ -53,7 +64,7 @@ impl Expr {
                 let member_access = just(Token::Dot)
                     .to(false)
                     .or(just(Token::Path).to(true))
-                    .then(ident.clone())
+                    .then(ident.clone().map(Self::Identifier))
                     .map(|(kind, target)| (PostfixKind::MemberAccess(kind), Some(target)));
 
                 let array_access = expr

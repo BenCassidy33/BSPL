@@ -1,13 +1,22 @@
 pub mod block_stmt;
 pub mod conditional;
 pub mod control_stmt;
+pub mod fn_decl;
+pub mod function_decl;
+pub mod generic_decl;
 pub mod if_stmt;
 pub mod ty_decl;
 pub mod var_decl;
 
 use crate::ast::{
-    Expr, Ident, Token, block_stmt::BlockStmt, conditional::ConditionalStmt,
-    control_stmt::ControlStmt, ty_decl::Ty, var_decl::VariableDecleration,
+    Expr, Ident, Token,
+    block_stmt::BlockStmt,
+    conditional::ConditionalStmt,
+    control_stmt::ControlStmt,
+    function_decl::FunctionDecl,
+    generic_decl::{Generic, GenericDecl},
+    ty_decl::Ty,
+    var_decl::VariableDecleration,
 };
 use chumsky::prelude::*;
 
@@ -18,6 +27,8 @@ pub enum Stmt {
     Block(BlockStmt),
     Control(ControlStmt),
     Conditional(ConditionalStmt),
+    Generic(GenericDecl),
+    FunctionDecl(FunctionDecl),
 }
 
 impl Stmt {
@@ -29,8 +40,10 @@ impl Stmt {
             let control = ControlStmt::parser(stmt.clone()).boxed();
             let var_decl = VariableDecleration::parser(stmt.clone()).boxed();
             let conditional = ConditionalStmt::parser(stmt.clone()).boxed();
+            let fn_decl = FunctionDecl::parser(stmt.clone()).boxed();
 
             choice((
+                fn_decl.map(Self::FunctionDecl),
                 conditional.map(Self::Conditional),
                 var_decl.map(|v| Self::VariableDecl(Box::new(v))),
                 control.map(Self::Control),

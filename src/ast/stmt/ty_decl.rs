@@ -1,13 +1,54 @@
 use chumsky::prelude::*;
 
-use crate::ast::{Ident, Stmt, Token};
+use crate::ast::{Ident, Stmt, Token, generic_decl::GenericDecl};
+
+#[derive(Debug, Clone)]
+pub enum TyIdent {
+    Builtin(Token),
+    Ident(Ident),
+}
+
+impl TyIdent {
+    pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
+        let ident = Ident::parser().map(Self::Ident);
+
+        let builtin = select! {
+            Token::Bool => Self::Builtin(Token::Bool),
+            Token::String => Self::Builtin(Token::String),
+            Token::Char => Self::Builtin(Token::Char),
+            Token::NativePointer => Self::Builtin(Token::NativePointer),
+            Token::Int => Self::Builtin(Token::Int),
+            Token::Uint => Self::Builtin(Token::Uint),
+            Token::Float => Self::Builtin(Token::Float),
+
+            Token::Int8 => Self::Builtin(Token::Int8),
+            Token::Int16 => Self::Builtin(Token::Int16),
+            Token::Int32 => Self::Builtin(Token::Int32),
+            Token::Int64 => Self::Builtin(Token::Int64),
+            Token::Int128 => Self::Builtin(Token::Int128),
+            Token::UInt8 => Self::Builtin(Token::UInt8),
+            Token::UInt16 => Self::Builtin(Token::UInt16),
+            Token::UInt32 => Self::Builtin(Token::UInt32),
+            Token::UInt64 => Self::Builtin(Token::UInt64),
+            Token::UInt128 => Self::Builtin(Token::UInt128),
+            Token::Float32 => Self::Builtin(Token::Float32),
+            Token::Float64 => Self::Builtin(Token::Float64),
+        };
+
+        builtin.or(ident)
+    }
+}
 
 #[derive(Debug, Clone)]
 pub struct Ty {
-    ty_ident: Ident,
+    ty_ident: TyIdent,
+
     is_mut: bool,
     is_ref: bool,
     is_ptr: bool,
+    is_array: bool,
+
+    generic_bounds: Option<GenericDecl>,
 }
 
 impl Ty {
@@ -20,12 +61,20 @@ impl Ty {
             .or(just(Token::Star))
             .or_not()
             .then(just(Token::Mut).or_not())
-            .then(ident.clone())
-            .map(|((ref_kw, mut_kw), ident)| Ty {
+            .then(TyIdent::parser())
+            .then(GenericDecl::parser(stmt.clone()).or_not())
+            .then(
+                just(Token::BracketOpen)
+                    .then(just(Token::BracketClose))
+                    .or_not(),
+            )
+            .map(|((((ref_kw, mut_kw), ident), generic), array)| Ty {
                 ty_ident: ident,
                 is_mut: mut_kw.is_some(),
                 is_ref: ref_kw.as_ref().is_some_and(|kw| *kw == Token::Amp),
                 is_ptr: ref_kw.as_ref().is_some_and(|kw| *kw == Token::Star),
+                is_array: array.is_some(),
+                generic_bounds: generic,
             })
     }
 }
