@@ -2,10 +2,11 @@
 
 use chumsky::prelude::*;
 use either::Either;
+use serde::Serialize;
 
 use crate::ast::{Ident, Stmt, Token, ty_decl::TyIdent};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct StructDestructPart {
     new_ident: TyIdent,
     struct_member_ident: Option<Either<Destructure, TyIdent>>,
@@ -36,11 +37,11 @@ impl StructDestructPart {
             struct_member_ident: None,
         });
 
-        choice((multi_part, single_part))
+        choice((multi_part, single_part)).labelled("Structure Destructure Part")
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub enum DestructPart {
     Ident(Ident),
     Destruct(Destructure),
@@ -57,10 +58,11 @@ impl DestructPart {
             Ident::parser().map(Self::Ident),
             destruct.map(Self::Destruct),
         ))
+        .labelled("Destructure Part")
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub enum Destructure {
     Struct {
         struct_ident: Ident,
@@ -94,7 +96,8 @@ impl Destructure {
                 .map(|(struct_ident, parts)| Self::Struct {
                     struct_ident,
                     parts,
-                });
+                })
+                .labelled("Struct Destructure");
 
             let tuple_struct_destruct = ident
                 .clone()
@@ -106,23 +109,26 @@ impl Destructure {
                 .map(|(struct_ident, parts)| Self::TupleStruct {
                     struct_ident,
                     parts,
-                });
+                })
+                .labelled("Tuple Struct Destructure");
 
             let tuple_destruct = tdp
                 .clone()
                 .separated_by(just(Token::Comma))
                 .collect::<Vec<_>>()
                 .delimited_by(just(Token::ParenOpen), just(Token::ParenClose))
-                .map(Self::Tuple);
+                .map(Self::Tuple)
+                .labelled("Tuple Destructure");
 
             let array_destruct = tdp
                 .clone()
                 .separated_by(just(Token::Comma))
                 .collect::<Vec<_>>()
                 .delimited_by(just(Token::BraceOpen), just(Token::BracketClose))
-                .map(Self::Tuple);
+                .map(Self::Tuple)
+                .labelled("Array Destructure");
 
-            choice((struct_destruct, array_destruct, tuple_destruct))
+            choice((struct_destruct, array_destruct, tuple_destruct)).labelled("Destructure")
         })
     }
 }

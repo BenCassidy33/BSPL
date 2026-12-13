@@ -1,12 +1,13 @@
 use chumsky::prelude::*;
 use either::Either;
+use serde::Serialize;
 
 use crate::{
     ast::{Ident, Stmt, Token},
     number::Number,
 };
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct RangeStmt {
     lower: Option<Either<Ident, Number>>,
     upper: Option<Either<Ident, Number>>,

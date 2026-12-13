@@ -1,10 +1,10 @@
 use std::ops::Range;
 
-use chumsky::error::Rich;
+use chumsky::error::{Rich, RichReason};
 use miette::{Diagnostic, NamedSource, SourceSpan};
 use thiserror::Error;
 
-use crate::ast::Token;
+use crate::ast::token::Token;
 
 #[derive(Error, Diagnostic, Debug)]
 #[error("Syntax Error")]
@@ -45,7 +45,24 @@ impl SyntaxError {
             .map(|tok| format!("{tok:?}"))
             .unwrap_or_else(|| "end of input".to_string());
 
-        let msg = format!("Expected {:?}, found {:?}", expected, found);
+        let msg = match err.reason() {
+            RichReason::Custom(message) => message.to_string(),
+
+            RichReason::ExpectedFound { .. } => {
+                let expected = err
+                    .expected()
+                    .map(|tok| format!("{tok:?}"))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+
+                let found = err
+                    .found()
+                    .map(|tok| format!("{tok:?}"))
+                    .unwrap_or_else(|| "end of input".to_string());
+
+                format!("Expected {expected}, found {found}")
+            }
+        };
 
         Self {
             src: NamedSource::new("test".to_string(), src.to_string()),

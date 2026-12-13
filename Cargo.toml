@@ -10,7 +10,8 @@ cranelift = "0.138.1"
 cranelift-frontend = "0.138.1"
 cranelift-jit = "0.138.1"
 cranelift-module = "0.138.1"
-either = "1.19.0"
+either = { version = "1.19.0", features = ["serde"] }
 logos = "0.16.2"
 miette = { version = "7.6.0", features = ["fancy"] }
+serde = { version = "1.0.230", features = ["derive"] }
 thiserror = "2.0.21"

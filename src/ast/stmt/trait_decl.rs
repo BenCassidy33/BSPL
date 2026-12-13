@@ -1,8 +1,9 @@
 use chumsky::prelude::*;
+use serde::Serialize;
 
 use crate::ast::{Ident, Stmt, Token, function_decl::FunctionSignature, generic_decl::GenericDecl};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct TraitDecl {
     ident: Ident,
     generics: Option<GenericDecl>,
@@ -32,5 +33,6 @@ impl TraitDecl {
                 generics,
                 signatures: sigs,
             })
+            .labelled("Trait Decleration")
     }
 }

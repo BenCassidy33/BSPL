@@ -1,8 +1,9 @@
 use chumsky::prelude::*;
+use serde::Serialize;
 
 use crate::ast::{Ident, Stmt, Token, generic_decl::GenericDecl};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub enum TyIdent {
     Builtin(Token),
     Ident(Ident),
@@ -41,16 +42,15 @@ impl TyIdent {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct Ty {
     ty_ident: TyIdent,
+    generic_bounds: Option<GenericDecl>,
 
     is_mut: bool,
     is_ref: bool,
     is_ptr: bool,
     is_array: bool,
-
-    generic_bounds: Option<GenericDecl>,
 }
 
 impl Ty {
@@ -77,6 +77,6 @@ impl Ty {
                 is_ptr: ref_kw.as_ref().is_some_and(|kw| *kw == Token::Star),
                 is_array: array.is_some(),
                 generic_bounds: generic,
-            })
+            }).labelled("Type Decleration")
     }
 }

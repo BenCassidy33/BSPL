@@ -1,16 +1,30 @@
 use chumsky::prelude::*;
+use serde::Serialize;
 
 use crate::ast::{
     Ident, Stmt, Token, block_stmt::BlockStmt, generic_decl::GenericDecl, ty_decl::Ty,
 };
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
+pub struct SelfRef;
+
+impl SelfRef {
+    pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
+        just(Token::Amp)
+            .ignore_then(select! {
+                Token::Identifier(name) if name == "self" => name
+            })
+            .to(SelfRef)
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
 enum FunctionArgIdent {
     AmpSelf,
     Ident(Ident),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 struct FunctionArg {
     ident: FunctionArgIdent,
     ty: Option<Ty>,
@@ -33,16 +47,16 @@ impl FunctionArg {
                 ty,
             });
 
-        let amp_self = just(Token::Amp).then(just(Token::SelfRef)).map(|_| Self {
+        let amp_self = SelfRef::parser().map(|_| Self {
             ident: FunctionArgIdent::AmpSelf,
             ty: None,
         });
 
-        choice((amp_self, ident_arg))
+        choice((amp_self, ident_arg)).labelled("Function Argument")
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct FunctionSignature {
     ident: Ident,
     generics: Option<GenericDecl>,
@@ -78,10 +92,11 @@ impl FunctionSignature {
                 args,
                 return_ty,
             })
+            .labelled("Function Signature")
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct FunctionDecl {
     signature: FunctionSignature,
     body: BlockStmt,
@@ -94,5 +109,6 @@ impl FunctionDecl {
         FunctionSignature::parser(stmt.clone())
             .then(BlockStmt::parser(stmt.clone()))
             .map(|(signature, body)| Self { signature, body })
+            .labelled("Function Decleration")
     }
 }

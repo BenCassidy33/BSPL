@@ -1,7 +1,8 @@
 use crate::ast::{Ident, Stmt, Token};
 use chumsky::prelude::*;
+use serde::Serialize;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct Generic(Ident, Option<Vec<Ident>>);
 
 impl Generic {
@@ -29,7 +30,7 @@ impl Generic {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct GenericDecl(Vec<Generic>);
 
 impl GenericDecl {
@@ -41,5 +42,6 @@ impl GenericDecl {
             .collect::<Vec<_>>()
             .delimited_by(just(Token::CaretOpen), just(Token::CaretClose))
             .map(|g| Self(g))
+            .labelled("Generic Decleration")
     }
 }

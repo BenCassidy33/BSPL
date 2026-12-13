@@ -1,11 +1,12 @@
 use chumsky::prelude::*;
 use either::Either;
+use serde::Serialize;
 
 use crate::ast::{
     Expr, Ident, Stmt, Token, block_stmt::BlockStmt, destructure::Destructure, range::RangeStmt,
 };
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub enum MatchStmtCase {
     Range(RangeStmt),
     Destructure(Destructure),
@@ -34,7 +35,7 @@ impl MatchStmtCase {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct MatchStmtArm {
     case: MatchStmtCase,
     body: Either<Expr, BlockStmt>,
@@ -55,7 +56,7 @@ impl MatchStmtArm {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct MatchStmt {
     subject: Either<Ident, Expr>,
     arms: Vec<MatchStmtArm>,
@@ -77,5 +78,6 @@ impl MatchStmt {
                     .delimited_by(just(Token::BraceOpen), just(Token::BraceClose)),
             )
             .map(|(subject, arms)| Self { subject, arms })
+            .labelled("Match Statement")
     }
 }

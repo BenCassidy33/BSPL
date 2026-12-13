@@ -1,7 +1,8 @@
 use crate::ast::{Stmt, Token};
 use chumsky::prelude::*;
+use serde::Serialize;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct BlockStmt {
     stmts: Vec<Stmt>,
 }
@@ -16,5 +17,6 @@ impl BlockStmt {
             .collect::<Vec<_>>()
             .delimited_by(just(Token::BraceOpen), just(Token::BraceClose))
             .map(|stmts| Self { stmts })
+            .labelled("Block Statement")
     }
 }

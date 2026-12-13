@@ -1,8 +1,9 @@
 use chumsky::prelude::*;
+use serde::Serialize;
 
 use crate::{ast::Token, number::Number};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub enum Ident {
     Ident(String),
     Path(Vec<String>),
@@ -26,7 +27,7 @@ impl Ident {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub enum Expr {
     Identifier(Ident),
     NumberLiteral(Number),
@@ -174,7 +175,7 @@ impl Expr {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub enum UnaryOp {
     Not(Expr),
     Negate(Expr),
@@ -182,7 +183,7 @@ pub enum UnaryOp {
     Ref(Expr),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 enum BinOp {
     Exp,
     Mod,
@@ -198,14 +199,14 @@ enum BinOp {
     Xnor,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct BinaryOp {
     op: BinOp,
     left: Expr,
     right: Expr,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 enum TryKind {
     Result,
     Option,
@@ -221,7 +222,7 @@ pub enum PostfixKind {
     Decrement,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum EqualityOp {
     Eq,
     NotEq,
@@ -231,14 +232,14 @@ pub enum EqualityOp {
     GreaterThanEq,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct Equality {
     op: EqualityOp,
     left: Expr,
     right: Expr,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub enum Postfix {
     FunctionCall {
         callee: Expr,

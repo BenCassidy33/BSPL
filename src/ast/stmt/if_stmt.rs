@@ -1,8 +1,9 @@
 use chumsky::prelude::*;
+use serde::Serialize;
 
 use crate::ast::{Expr, Stmt, Token, block_stmt::BlockStmt};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct IfStmtPart {
     base_case: Option<Expr>,
     body: BlockStmt,
@@ -37,7 +38,7 @@ impl IfStmtPart {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct IfStmt(Vec<IfStmtPart>);
 
 impl IfStmt {
@@ -48,6 +49,6 @@ impl IfStmt {
             .repeated()
             .at_least(1)
             .collect::<Vec<_>>()
-            .map(Self)
+            .map(Self).labelled("if Statement")
     }
 }

@@ -1,9 +1,4 @@
-use bspl::{
-    ast::{AST, Stmt, Token},
-    errors::SyntaxError,
-};
-use chumsky::Parser;
-use logos::Logos;
+use bspl::ast::AST;
 
 fn main() -> miette::Result<()> {
     // let example = std::fs::read_to_string("./examples/calc.bspl").unwrap();
@@ -14,15 +9,16 @@ trait Shape {
     fn perimiter(): u32
 }
 
-fn main() {
-    let x = y
-    let z = 3
+struct Square {
+    width: u32
+    height: u32
 
-    z + x
+    fn area(&self): u32 {
+        return self.width * self.height
+    }
 }
 
 "#;
-    dbg!(example);
 
     let tree = AST::parse(example)?;
     println!("{:#?}", tree);

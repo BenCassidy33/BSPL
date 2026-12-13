@@ -1,8 +1,9 @@
 use chumsky::prelude::*;
+use serde::Serialize;
 
 use crate::ast::{Expr, Stmt, Token};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 enum JumpStmtKind {
     Break,
     Continue,
@@ -12,7 +13,7 @@ enum JumpStmtKind {
     Return,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct ControlStmt {
     kind: JumpStmtKind,
     body: Option<Expr>,
@@ -33,5 +34,6 @@ impl ControlStmt {
         ))
         .then(expr.clone().or_not())
         .map(|(kind, body)| Self { kind, body })
+        .labelled("Control Statement")
     }
 }

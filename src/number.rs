@@ -1,7 +1,8 @@
-use crate::ast::Token;
+use crate::ast::token::Token;
 use chumsky::prelude::*;
+use serde::Serialize;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Serialize)]
 pub enum Number {
     Int(u128),
     Float(f64),

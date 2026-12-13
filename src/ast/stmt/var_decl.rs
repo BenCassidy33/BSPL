@@ -1,5 +1,6 @@
 use chumsky::prelude::*;
 use either::Either;
+use serde::Serialize;
 
 use crate::ast::{
     Ident, Stmt, Token,
@@ -8,13 +9,13 @@ use crate::ast::{
     ty_decl::Ty,
 };
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub enum VarIdentKind {
     Ident(Ident),
     Destructure(Destructure),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct VariableDecleration {
     is_const: bool,
     is_static: bool,
@@ -53,5 +54,6 @@ impl VariableDecleration {
                     body,
                 },
             )
+            .labelled("Variable Decleration")
     }
 }
