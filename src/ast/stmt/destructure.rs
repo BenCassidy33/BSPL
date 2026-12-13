@@ -7,8 +7,8 @@ use crate::ast::{Ident, Stmt, Token};
 
 #[derive(Debug, Clone)]
 pub struct StructDestructPart {
-    struct_member_ident: Ident,
-    new_ident: Either<Destructure, Ident>,
+    new_ident: Ident,
+    struct_member_ident: Either<Destructure, Ident>,
 }
 
 impl StructDestructPart {
@@ -26,9 +26,9 @@ impl StructDestructPart {
                 destruct.map(Either::Left),
                 ident.clone().map(Either::Right),
             )))
-            .map(|(smi, ni)| Self {
-                struct_member_ident: smi,
+            .map(|(ni, smi)| Self {
                 new_ident: ni,
+                struct_member_ident: smi,
             })
     }
 }
