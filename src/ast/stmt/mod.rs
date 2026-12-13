@@ -6,6 +6,7 @@ pub mod function_decl;
 pub mod generic_decl;
 pub mod ty_decl;
 pub mod var_decl;
+pub mod enum_decl;
 
 pub mod struct_decl;
 pub mod trait_decl;
