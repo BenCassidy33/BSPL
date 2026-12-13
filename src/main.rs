@@ -10,7 +10,7 @@ fn main() -> miette::Result<()> {
 
     let example = r#"match a {
         0..1 => print("Hello!"),
-        Test { name: name, age: age1 } => print(""),
+        Test { name, age: age1 } => print(""),
         n => {
             print("{:?}", n)
         }

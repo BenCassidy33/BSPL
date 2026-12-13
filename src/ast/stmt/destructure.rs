@@ -8,7 +8,7 @@ use crate::ast::{Ident, Stmt, Token};
 #[derive(Debug, Clone)]
 pub struct StructDestructPart {
     new_ident: Ident,
-    struct_member_ident: Either<Destructure, Ident>,
+    struct_member_ident: Option<Either<Destructure, Ident>>,
 }
 
 impl StructDestructPart {
@@ -19,7 +19,7 @@ impl StructDestructPart {
     ) -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
         let ident = Ident::parser().boxed();
 
-        ident
+        let multi_part = ident
             .clone()
             .then_ignore(just(Token::Colon))
             .then(choice((
@@ -28,8 +28,15 @@ impl StructDestructPart {
             )))
             .map(|(ni, smi)| Self {
                 new_ident: ni,
-                struct_member_ident: smi,
-            })
+                struct_member_ident: Some(smi),
+            });
+
+        let single_part = ident.clone().map(|ident| Self {
+            new_ident: ident,
+            struct_member_ident: None,
+        });
+
+        choice((multi_part, single_part))
     }
 }
 
