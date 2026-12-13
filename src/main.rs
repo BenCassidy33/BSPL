@@ -8,13 +8,11 @@ use logos::Logos;
 fn main() -> miette::Result<()> {
     // let example = std::fs::read_to_string("./examples/calc.bspl").unwrap();
 
-    let example = r#"match a {
-        0..1 => print("Hello!"),
-        Test { name, age: age1 } => print(""),
-        n => {
-            print("{:?}", n)
-        }
-    }"#;
+    let example = r#"
+trait Shape {
+    fn area(): u32
+    fn perimiter(): u32
+}"#;
     dbg!(example);
     let tokens = Token::lexer(example)
         .filter_map(|token| token.ok())

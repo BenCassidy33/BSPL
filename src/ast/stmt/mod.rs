@@ -8,6 +8,8 @@ pub mod generic_decl;
 pub mod ty_decl;
 pub mod var_decl;
 
+pub mod trait_decl;
+
 pub mod if_stmt;
 pub mod match_stmt;
 
@@ -25,6 +27,7 @@ use crate::ast::{
     if_stmt::IfStmt,
     match_stmt::{MatchStmt, MatchStmtArm},
     range::RangeStmt,
+    trait_decl::TraitDecl,
     ty_decl::Ty,
     var_decl::VariableDecleration,
 };
@@ -41,6 +44,8 @@ pub enum Stmt {
 
     IfStmt(IfStmt),
     MatchStmt(MatchStmt),
+
+    Trait(TraitDecl),
 }
 
 impl Stmt {
@@ -48,8 +53,10 @@ impl Stmt {
         recursive(|stmt| {
             let expr = Expr::parser().boxed();
             let control = ControlStmt::parser(stmt.clone()).boxed();
+
             let var_decl = VariableDecleration::parser(stmt.clone()).boxed();
             let fn_decl = FunctionDecl::parser(stmt.clone()).boxed();
+            let trait_decl = TraitDecl::parser(stmt.clone()).boxed();
 
             let if_stmt = IfStmt::parser(stmt.clone()).boxed();
             let match_stmt = MatchStmt::parser(stmt.clone()).boxed();
@@ -58,6 +65,7 @@ impl Stmt {
             let destructure = Destructure::parser().boxed();
 
             choice((
+                trait_decl.map(Self::Trait),
                 fn_decl.map(Self::FunctionDecl),
                 var_decl.map(|v| Self::VariableDecl(Box::new(v))),
                 match_stmt.map(Self::MatchStmt),
