@@ -6,11 +6,13 @@ use crate::ast::{Ident, Stmt, Token, generic_decl::GenericDecl};
 pub enum TyIdent {
     Builtin(Token),
     Ident(Ident),
+    SelfTy,
 }
 
 impl TyIdent {
     pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
         let ident = Ident::parser().map(Self::Ident);
+        let self_ty = just(Token::SelfType).map(|_| Self::SelfTy);
 
         let builtin = select! {
             Token::Bool => Self::Builtin(Token::Bool),
@@ -35,7 +37,7 @@ impl TyIdent {
             Token::Float64 => Self::Builtin(Token::Float64),
         };
 
-        builtin.or(ident)
+        choice((self_ty, builtin, ident))
     }
 }
 

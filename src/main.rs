@@ -1,5 +1,5 @@
 use bspl::{
-    ast::{Stmt, Token},
+    ast::{AST, Stmt, Token},
     errors::SyntaxError,
 };
 use chumsky::Parser;
@@ -10,24 +10,22 @@ fn main() -> miette::Result<()> {
 
     let example = r#"
 trait Shape {
-    fn area(): u32
+    fn area(&self): u32
     fn perimiter(): u32
-}"#;
+}
+
+fn main() {
+    let x = y
+    let z = 3
+
+    z + x
+}
+
+"#;
     dbg!(example);
-    let tokens = Token::lexer(example)
-        .filter_map(|token| token.ok())
-        .collect::<Vec<_>>();
 
-    let ast = Stmt::parser()
-        .parse(tokens.as_slice())
-        .into_result()
-        .map_err(|errors| {
-            let error = errors.into_iter().next().unwrap();
-
-            SyntaxError::new(example, error)
-        })?;
-
-    println!("{:#?}", ast);
+    let tree = AST::parse(example)?;
+    println!("{:#?}", tree);
 
     Ok(())
 }

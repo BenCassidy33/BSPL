@@ -5,8 +5,14 @@ use crate::ast::{
 };
 
 #[derive(Debug, Clone)]
+enum FunctionArgIdent {
+    AmpSelf,
+    Ident(Ident),
+}
+
+#[derive(Debug, Clone)]
 struct FunctionArg {
-    ident: Ident,
+    ident: FunctionArgIdent,
     ty: Option<Ty>,
 }
 
@@ -14,13 +20,25 @@ impl FunctionArg {
     pub fn parser<'src>(
         stmt: impl Parser<'src, &'src [Token], Stmt, extra::Err<Rich<'src, Token>>> + Clone,
     ) -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
-        Ident::parser()
+        let ident = Ident::parser().boxed();
+        let ident_arg = ident
+            .clone()
             .then(
                 just(Token::Colon)
                     .ignore_then(Ty::parser(stmt.clone()))
                     .or_not(),
             )
-            .map(|(ident, ty)| Self { ident, ty })
+            .map(|(ident, ty)| Self {
+                ident: FunctionArgIdent::Ident(ident),
+                ty,
+            });
+
+        let amp_self = just(Token::Amp).then(just(Token::SelfRef)).map(|_| Self {
+            ident: FunctionArgIdent::AmpSelf,
+            ty: None,
+        });
+
+        choice((amp_self, ident_arg))
     }
 }
 

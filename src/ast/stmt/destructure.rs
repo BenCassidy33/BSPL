@@ -3,12 +3,12 @@
 use chumsky::prelude::*;
 use either::Either;
 
-use crate::ast::{Ident, Stmt, Token};
+use crate::ast::{Ident, Stmt, Token, ty_decl::TyIdent};
 
 #[derive(Debug, Clone)]
 pub struct StructDestructPart {
-    new_ident: Ident,
-    struct_member_ident: Option<Either<Destructure, Ident>>,
+    new_ident: TyIdent,
+    struct_member_ident: Option<Either<Destructure, TyIdent>>,
 }
 
 impl StructDestructPart {
@@ -17,7 +17,7 @@ impl StructDestructPart {
         + Clone
         + 'src,
     ) -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
-        let ident = Ident::parser().boxed();
+        let ident = TyIdent::parser().boxed();
 
         let multi_part = ident
             .clone()

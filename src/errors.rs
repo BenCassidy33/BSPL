@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use chumsky::error::Rich;
 use miette::{Diagnostic, NamedSource, SourceSpan};
 use thiserror::Error;
@@ -15,8 +17,22 @@ pub struct SyntaxError {
 }
 
 impl SyntaxError {
-    pub fn new(src: &str, err: Rich<'_, Token>) -> Self {
-        let span = err.span();
+    pub fn new(src: &str, spans: &Vec<Range<usize>>, err: Rich<'_, Token>) -> Self {
+        let token_span = err.span();
+
+        let start = spans
+            .get(token_span.start)
+            .map(|span| span.start)
+            .unwrap_or(src.len());
+
+        let end = if token_span.end > token_span.start {
+            spans
+                .get(token_span.end - 1)
+                .map(|span| span.end)
+                .unwrap_or(src.len())
+        } else {
+            start
+        };
 
         let expected = err
             .expected()
@@ -33,7 +49,7 @@ impl SyntaxError {
 
         Self {
             src: NamedSource::new("test".to_string(), src.to_string()),
-            span: SourceSpan::new(span.start.into(), span.end - span.start),
+            span: SourceSpan::new(start.into(), (end - start).into()),
             msg,
         }
     }
