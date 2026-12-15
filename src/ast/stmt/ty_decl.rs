@@ -1,7 +1,7 @@
 use chumsky::prelude::*;
 use serde::Serialize;
 
-use crate::ast::{Ident, Stmt, Token, generic_decl::GenericDecl};
+use crate::ast::{Ident, Token, generic_decl::GenericDecl};
 
 #[derive(Debug, Clone, Serialize)]
 pub enum TyIdent {
@@ -46,7 +46,7 @@ impl TyIdent {
 pub struct CallbackTy {
     generics: Option<GenericDecl>,
     args: Vec<Ty>,
-    return_ty: Option<Ty>
+    return_ty: Option<Ty>,
 }
 
 // impl CallbackTy {
@@ -73,17 +73,13 @@ pub struct Ty {
 }
 
 impl Ty {
-    pub fn parser<'src>(
-        stmt: impl Parser<'src, &'src [Token], Stmt, extra::Err<Rich<'src, Token>>> + Clone,
-    ) -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
-        let ident = Ident::parser().boxed();
-
+    pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
         just(Token::Amp)
             .or(just(Token::Star))
             .or_not()
             .then(just(Token::Mut).or_not())
             .then(TyIdent::parser())
-            .then(GenericDecl::parser(stmt.clone()).or_not())
+            .then(GenericDecl::parser().or_not())
             .then(
                 just(Token::BracketOpen)
                     .then(just(Token::BracketClose))

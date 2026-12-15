@@ -207,7 +207,7 @@ pub struct BinaryOp {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-enum TryKind {
+pub enum TryKind {
     Result,
     Option,
 }

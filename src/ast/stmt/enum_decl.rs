@@ -1,7 +1,6 @@
-use chumsky::prelude::*;
 use serde::Serialize;
 
-use crate::ast::{Ident, Stmt, generic_decl::GenericDecl, token::Token, ty_decl::Ty};
+use crate::ast::{Ident, generic_decl::GenericDecl, ty_decl::Ty};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct EnumMember {

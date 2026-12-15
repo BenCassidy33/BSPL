@@ -31,17 +31,11 @@ struct FunctionArg {
 }
 
 impl FunctionArg {
-    pub fn parser<'src>(
-        stmt: impl Parser<'src, &'src [Token], Stmt, extra::Err<Rich<'src, Token>>> + Clone,
-    ) -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
+    pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
         let ident = Ident::parser().boxed();
         let ident_arg = ident
             .clone()
-            .then(
-                just(Token::Colon)
-                    .ignore_then(Ty::parser(stmt.clone()))
-                    .or_not(),
-            )
+            .then(just(Token::Colon).ignore_then(Ty::parser()).or_not())
             .map(|(ident, ty)| Self {
                 ident: FunctionArgIdent::Ident(ident),
                 ty,
@@ -67,30 +61,24 @@ pub struct FunctionSignature {
 }
 
 impl FunctionSignature {
-    pub fn parser<'src>(
-        stmt: impl Parser<'src, &'src [Token], Stmt, extra::Err<Rich<'src, Token>>> + Clone + 'src,
-    ) -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
-        let ident = Ident::parser().boxed();
-        let generics = FunctionArg::parser(stmt.clone()).boxed();
+    pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
+        let _ident = Ident::parser().boxed();
+        let _generics = FunctionArg::parser().boxed();
 
         Visibility::parser()
             .or_not()
             .then(just(Token::Async).or_not())
             .then_ignore(just(Token::Fn))
             .then(Ident::parser())
-            .then(GenericDecl::parser(stmt.clone()).or_not())
+            .then(GenericDecl::parser().or_not())
             .then(choice((
-                FunctionArg::parser(stmt.clone())
+                FunctionArg::parser()
                     .separated_by(just(Token::Comma))
                     .collect::<Vec<_>>()
                     .delimited_by(just(Token::ParenOpen), just(Token::ParenClose)),
                 just(Token::Unit).to(Vec::new()),
             )))
-            .then(
-                just(Token::Colon)
-                    .ignore_then(Ty::parser(stmt.clone()))
-                    .or_not(),
-            )
+            .then(just(Token::Colon).ignore_then(Ty::parser()).or_not())
             .map(
                 |(((((visibility, is_async), ident), generics), args), return_ty)| Self {
                     visibility: visibility.unwrap_or_default(),
@@ -115,7 +103,7 @@ impl FunctionDecl {
     pub fn parser<'src>(
         stmt: impl Parser<'src, &'src [Token], Stmt, extra::Err<Rich<'src, Token>>> + Clone + 'src,
     ) -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
-        FunctionSignature::parser(stmt.clone())
+        FunctionSignature::parser()
             .then(BlockStmt::parser(stmt.clone()))
             .map(|(signature, body)| Self { signature, body })
             .labelled("Function Decleration")

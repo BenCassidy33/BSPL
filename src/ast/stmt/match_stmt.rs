@@ -15,7 +15,7 @@ pub enum MatchStmtCase {
 
 impl MatchStmtCase {
     pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
-        let range = RangeStmt::parser().boxed();
+        let _range = RangeStmt::parser().boxed();
         let destruct = Destructure::parser().boxed();
         let ident = Ident::parser().boxed();
 

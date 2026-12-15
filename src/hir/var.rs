@@ -1,6 +1,4 @@
-use crate::{
-    ast::var_decl::VariableDecleration, hir::{IntoHIR, id::BindingID},
-};
+use crate::hir::id::BindingID;
 
 pub struct Var {
     binding_id: BindingID,

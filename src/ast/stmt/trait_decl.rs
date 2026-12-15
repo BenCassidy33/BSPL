@@ -1,7 +1,7 @@
 use chumsky::prelude::*;
 use serde::Serialize;
 
-use crate::ast::{Ident, Stmt, Token, function_decl::FunctionSignature, generic_decl::GenericDecl};
+use crate::ast::{Ident, Token, function_decl::FunctionSignature, generic_decl::GenericDecl};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct TraitDecl {
@@ -11,12 +11,11 @@ pub struct TraitDecl {
 }
 
 impl TraitDecl {
-    pub fn parser<'src>(
-        stmt: impl Parser<'src, &'src [Token], Stmt, extra::Err<Rich<'src, Token>>> + Clone + 'src,
-    ) -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> + 'src {
+    pub fn parser<'src>()
+    -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> + 'src {
         let ident = Ident::parser().boxed();
-        let generics = GenericDecl::parser(stmt.clone()).boxed();
-        let func_sig = FunctionSignature::parser(stmt.clone()).boxed();
+        let generics = GenericDecl::parser().boxed();
+        let func_sig = FunctionSignature::parser().boxed();
 
         just(Token::Trait)
             .ignore_then(ident.clone())

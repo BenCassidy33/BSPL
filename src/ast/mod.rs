@@ -11,24 +11,6 @@ use serde::Serialize;
 
 use crate::{ast::token::Token, errors::SyntaxError};
 
-trait IntoTokens {
-    fn tokens(self) -> Vec<Token>;
-}
-
-impl IntoTokens for Vec<Token> {
-    fn tokens(self) -> Vec<Token> {
-        self
-    }
-}
-
-impl IntoTokens for &dyn AsRef<str> {
-    fn tokens(self) -> Vec<Token> {
-        Token::lexer(self.as_ref())
-            .filter_map(|token| token.ok())
-            .collect::<Vec<_>>()
-    }
-}
-
 #[derive(Debug, Clone, Serialize)]
 pub struct AST {
     stmts: Vec<Stmt>,

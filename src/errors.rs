@@ -34,13 +34,13 @@ impl SyntaxError {
             start
         };
 
-        let expected = err
+        let _expected = err
             .expected()
             .map(|tok| format!("{tok:?}"))
             .collect::<Vec<_>>()
             .join(", ");
 
-        let found = err
+        let _found = err
             .found()
             .map(|tok| format!("{tok:?}"))
             .unwrap_or_else(|| "end of input".to_string());

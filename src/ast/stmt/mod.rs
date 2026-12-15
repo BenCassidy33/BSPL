@@ -21,20 +21,17 @@ pub mod destructure;
 pub mod range;
 
 use crate::ast::{
-    Expr, Ident, Token,
+    Expr, Token,
     block_stmt::BlockStmt,
-    conditional::ConditionalStmt,
     control_stmt::ControlStmt,
     destructure::Destructure,
     function_decl::FunctionDecl,
-    generic_decl::{Generic, GenericDecl},
     if_stmt::IfStmt,
     loops::{LoopStmt, WhileStmt},
-    match_stmt::{MatchStmt, MatchStmtArm},
+    match_stmt::MatchStmt,
     range::RangeStmt,
     struct_decl::StructDecl,
     trait_decl::TraitDecl,
-    ty_decl::Ty,
     var_decl::VariableDecleration,
     when_stmt::WhenStmt,
 };
@@ -81,12 +78,12 @@ impl Stmt {
     pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
         recursive(|stmt| {
             let expr = Expr::parser().boxed();
-            let control = ControlStmt::parser(stmt.clone()).boxed();
+            let control = ControlStmt::parser().boxed();
 
             let var_decl = VariableDecleration::parser(stmt.clone()).boxed();
             let fn_decl = FunctionDecl::parser(stmt.clone()).boxed();
-            let trait_decl = TraitDecl::parser(stmt.clone()).boxed();
             let struct_decl = StructDecl::parser(stmt.clone()).boxed();
+            let trait_decl = TraitDecl::parser().boxed();
 
             let while_stmt = WhileStmt::parser(stmt.clone()).boxed();
             let loop_stmt = LoopStmt::parser(stmt.clone()).boxed();
@@ -96,7 +93,7 @@ impl Stmt {
             let match_stmt = MatchStmt::parser(stmt.clone()).boxed();
 
             let range = RangeStmt::parser().boxed();
-            let destructure = Destructure::parser().boxed();
+            let _destructure = Destructure::parser().boxed();
 
             choice((
                 struct_decl.map(Self::StructDecl),

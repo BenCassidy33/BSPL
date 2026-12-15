@@ -1,7 +1,7 @@
 use chumsky::prelude::*;
 use serde::Serialize;
 
-use crate::ast::{Expr, Stmt, Token};
+use crate::ast::{Expr, Token};
 
 #[derive(Debug, Clone, Serialize)]
 enum JumpStmtKind {
@@ -20,9 +20,7 @@ pub struct ControlStmt {
 }
 
 impl ControlStmt {
-    pub fn parser<'src>(
-        stmt: impl Parser<'src, &'src [Token], Stmt, extra::Err<Rich<'src, Token>>> + Clone,
-    ) -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
+    pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
         let expr = Expr::parser().boxed();
 
         choice((

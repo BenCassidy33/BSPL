@@ -1,9 +1,7 @@
 use std::collections::HashMap;
 
 use crate::hir::{
-    eenum::{Enum, EnumID},
     id::BindingID,
-    sstruct::{Struct, StructID},
     types::{PrimitveTypes, TypeId, TypeKind},
 };
 

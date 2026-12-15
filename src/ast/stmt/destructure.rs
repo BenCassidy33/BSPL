@@ -4,7 +4,7 @@ use chumsky::prelude::*;
 use either::Either;
 use serde::Serialize;
 
-use crate::ast::{Ident, Stmt, Token, ty_decl::TyIdent};
+use crate::ast::{Ident, Token, ty_decl::TyIdent};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct StructDestructPart {
@@ -99,7 +99,7 @@ impl Destructure {
                 })
                 .labelled("Struct Destructure");
 
-            let tuple_struct_destruct = ident
+            let _tuple_struct_destruct = ident
                 .clone()
                 .then(
                     sdp.separated_by(just(Token::Comma))

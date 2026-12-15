@@ -1,11 +1,10 @@
 use chumsky::prelude::*;
-use either::Either;
 use serde::Serialize;
 
 use crate::ast::{
     Ident, Stmt, Token,
     block_stmt::BlockStmt,
-    destructure::{self, Destructure},
+    destructure::Destructure,
     ty_decl::Ty,
 };
 
@@ -31,7 +30,7 @@ impl VariableDecleration {
     ) -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
         let ident = Ident::parser().boxed();
         let destructure = Destructure::parser().boxed();
-        let ty = Ty::parser(stmt.clone()).boxed();
+        let ty = Ty::parser().boxed();
         let block = BlockStmt::parser(stmt.clone()).boxed();
         let body = block.clone().map(Stmt::Block).or(stmt.clone());
 

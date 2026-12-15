@@ -1,7 +1,4 @@
-use crate::{
-    ast::ty_decl::Ty,
-    hir::{IntoHIR, eenum::EnumID, sstruct::StructID, ttrait::TraitID},
-};
+use crate::hir::{eenum::EnumID, sstruct::StructID, ttrait::TraitID};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct TypeId(pub u32);
