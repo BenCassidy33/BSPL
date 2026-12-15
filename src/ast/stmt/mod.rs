@@ -23,7 +23,21 @@ pub mod destructure;
 pub mod range;
 
 use crate::ast::{
-    Expr, Token, block_stmt::BlockStmt, control_stmt::ControlStmt, destructure::Destructure, enum_decl::EnumDecl, function_decl::FunctionDecl, if_stmt::IfStmt, loops::{LoopStmt, WhileStmt}, match_stmt::MatchStmt, range::RangeStmt, struct_decl::StructDecl, trait_decl::TraitDecl, use_stmt::UseStmt, var_decl::VariableDecleration, when_stmt::WhenStmt
+    Expr, Token,
+    block_stmt::BlockStmt,
+    control_stmt::ControlStmt,
+    destructure::Destructure,
+    enum_decl::EnumDecl,
+    function_decl::FunctionDecl,
+    if_stmt::IfStmt,
+    loops::{LoopStmt, WhileStmt},
+    match_stmt::MatchStmt,
+    range::RangeStmt,
+    struct_decl::StructDecl,
+    trait_decl::TraitDecl,
+    use_stmt::UseStmt,
+    var_decl::VariableDecleration,
+    when_stmt::WhenStmt,
 };
 use chumsky::prelude::*;
 use serde::Serialize;
@@ -78,7 +92,7 @@ impl Stmt {
             let enum_decl = EnumDecl::parser().boxed();
             let var_decl = VariableDecleration::parser(stmt.clone()).boxed();
             let fn_decl = FunctionDecl::parser(stmt.clone()).boxed();
-            let struct_decl = StructDecl::parser(stmt.clone()).boxed();
+            let struct_decl = StructDecl::parser().boxed();
             let trait_decl = TraitDecl::parser().boxed();
 
             let while_stmt = WhileStmt::parser(stmt.clone()).boxed();

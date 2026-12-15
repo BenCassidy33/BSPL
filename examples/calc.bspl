@@ -10,21 +10,21 @@ enum Token {
 }
 
 // short for calculator
-struct Calc {
-    fn parse(line: string): Token[] {
-        // ...
+struct Calc
+
+fn Calc::parse(line: string): Token[] {
+    // ...
+}
+
+fn Calc::compute(left: Token, right: Token, op: Token): int {
+    return match op {
+        Token::Add  => left + right,
+        Token::Sub  => left - right,
+        Token::Div  => left / right,
+        Token::Mult => left * right,
     }
 
-    fn compute(left: Token, right: Token, op: Token): int {
-        return match op {
-            Token::Add  => left + right,
-            Token::Sub  => left - right,
-            Token::Div  => left / right,
-            Token::Mult => left * right,
-        }
-
-        // ...
-    }
+    // ...
 }
 
 pub fn main() {
