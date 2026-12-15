@@ -77,6 +77,7 @@ impl Expr {
                     .separated_by(just(Token::Comma))
                     .collect::<Vec<_>>()
                     .delimited_by(just(Token::ParenOpen), just(Token::ParenClose))
+                    .or(just(Token::Unit).to(Vec::new()))
                     .map(|args| (PostfixKind::FunctionCall(args), None));
 
                 let inc = just(Token::Increment).to((PostfixKind::Increment, None));

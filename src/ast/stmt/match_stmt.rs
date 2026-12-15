@@ -74,6 +74,7 @@ impl MatchStmt {
             .then(
                 MatchStmtArm::parser(stmt)
                     .separated_by(just(Token::Comma))
+                    .allow_trailing()
                     .collect::<Vec<_>>()
                     .delimited_by(just(Token::BraceOpen), just(Token::BraceClose)),
             )

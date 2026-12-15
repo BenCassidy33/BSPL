@@ -25,6 +25,10 @@ impl AST {
 
         for (token, span) in lexer.spanned() {
             if let Ok(token) = token {
+                if token == Token::LineComment {
+                    continue;
+                }
+
                 tokens.push(token);
                 spans.push(span);
             }

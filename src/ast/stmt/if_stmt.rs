@@ -1,4 +1,5 @@
 use chumsky::prelude::*;
+use either::Either;
 use serde::Serialize;
 
 use crate::ast::{Expr, Stmt, Token, block_stmt::BlockStmt};
@@ -6,7 +7,7 @@ use crate::ast::{Expr, Stmt, Token, block_stmt::BlockStmt};
 #[derive(Debug, Clone, Serialize)]
 pub struct IfStmtPart {
     base_case: Option<Expr>,
-    body: BlockStmt,
+    body: Either<Stmt, BlockStmt>,
 }
 
 impl IfStmtPart {
@@ -21,14 +22,20 @@ impl IfStmtPart {
                     .delimited_by(just(Token::ParenOpen), just(Token::ParenClose))
                     .or(expr.clone()),
             )
-            .then(BlockStmt::parser(stmt.clone()))
+            .then(choice((
+                stmt.clone().map(Either::Left),
+                BlockStmt::parser(stmt.clone()).map(Either::Right),
+            )))
             .map(|(base_case, body)| Self {
                 base_case: Some(base_case),
                 body,
             });
 
         let else_part = just(Token::Else)
-            .ignore_then(BlockStmt::parser(stmt.clone()))
+            .ignore_then(choice((
+                stmt.clone().map(Either::Left),
+                BlockStmt::parser(stmt.clone()).map(Either::Right),
+            )))
             .map(|body| Self {
                 base_case: None,
                 body,
@@ -49,6 +56,7 @@ impl IfStmt {
             .repeated()
             .at_least(1)
             .collect::<Vec<_>>()
-            .map(Self).labelled("if Statement")
+            .map(Self)
+            .labelled("if Statement")
     }
 }

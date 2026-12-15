@@ -10,7 +10,7 @@ enum Token {
 }
 
 // short for calculator
-class Calc {
+struct Calc {
     fn parse(line: string): Token[] {
         // ...
     }
@@ -29,11 +29,11 @@ class Calc {
 
 pub fn main() {
     loop {
-        let line = Stdin::read_line()
-        break if line == "exit"
-        let tokens = Calc::parse()
+        let line = Stdin::read_line();
+        if line == "exit" break;
+        let tokens = Calc::parse();
 
-        println("Result: ", Calc::compute(tokens[0], tokens[2], tokens[0]))
+        println("Result: ", Calc::compute(tokens[0], tokens[2], tokens[0]));
     }
 
     println("Thank You For Calculating!")

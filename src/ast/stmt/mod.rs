@@ -1,3 +1,5 @@
+pub mod use_stmt;
+
 pub mod block_stmt;
 pub mod conditional;
 pub mod control_stmt;
@@ -21,19 +23,7 @@ pub mod destructure;
 pub mod range;
 
 use crate::ast::{
-    Expr, Token,
-    block_stmt::BlockStmt,
-    control_stmt::ControlStmt,
-    destructure::Destructure,
-    function_decl::FunctionDecl,
-    if_stmt::IfStmt,
-    loops::{LoopStmt, WhileStmt},
-    match_stmt::MatchStmt,
-    range::RangeStmt,
-    struct_decl::StructDecl,
-    trait_decl::TraitDecl,
-    var_decl::VariableDecleration,
-    when_stmt::WhenStmt,
+    Expr, Token, block_stmt::BlockStmt, control_stmt::ControlStmt, destructure::Destructure, enum_decl::EnumDecl, function_decl::FunctionDecl, if_stmt::IfStmt, loops::{LoopStmt, WhileStmt}, match_stmt::MatchStmt, range::RangeStmt, struct_decl::StructDecl, trait_decl::TraitDecl, use_stmt::UseStmt, var_decl::VariableDecleration, when_stmt::WhenStmt
 };
 use chumsky::prelude::*;
 use serde::Serialize;
@@ -65,6 +55,7 @@ pub enum Stmt {
     MatchStmt(MatchStmt),
 
     VariableDecl(Box<VariableDecleration>),
+    EnumDecl(EnumDecl),
     FunctionDecl(FunctionDecl),
     StructDecl(StructDecl),
     TraitDecl(TraitDecl),
@@ -72,6 +63,8 @@ pub enum Stmt {
     WhenStmt(WhenStmt),
     WhileStmt(WhileStmt),
     LoopStmt(LoopStmt),
+
+    UseStmt(UseStmt),
 }
 
 impl Stmt {
@@ -80,6 +73,9 @@ impl Stmt {
             let expr = Expr::parser().boxed();
             let control = ControlStmt::parser().boxed();
 
+            let use_stmt = UseStmt::parser().boxed();
+
+            let enum_decl = EnumDecl::parser().boxed();
             let var_decl = VariableDecleration::parser(stmt.clone()).boxed();
             let fn_decl = FunctionDecl::parser(stmt.clone()).boxed();
             let struct_decl = StructDecl::parser(stmt.clone()).boxed();
@@ -96,12 +92,14 @@ impl Stmt {
             let _destructure = Destructure::parser().boxed();
 
             choice((
+                use_stmt.map(Self::UseStmt),
                 struct_decl.map(Self::StructDecl),
                 while_stmt.map(Self::WhileStmt),
                 when_stmt.map(Self::WhenStmt),
                 loop_stmt.map(Self::LoopStmt),
                 trait_decl.map(Self::TraitDecl),
                 fn_decl.map(Self::FunctionDecl),
+                enum_decl.map(Self::EnumDecl),
                 var_decl.map(|v| Self::VariableDecl(Box::new(v))),
                 match_stmt.map(Self::MatchStmt),
                 if_stmt.map(Self::IfStmt),
