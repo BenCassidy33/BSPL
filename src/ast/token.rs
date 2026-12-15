@@ -184,6 +184,12 @@ pub enum Token {
     #[token("in")]
     In,
 
+    #[token("pub")]
+    Pub,
+
+    #[token("priv")]
+    Priv,
+
     #[token("continue")]
     Continue,
 
@@ -270,6 +276,9 @@ pub enum Token {
 
     // #[token("float128")]
     // Float128,
+    #[token("()")]
+    Unit,
+
     #[token("bool")]
     Bool,
 
@@ -344,4 +353,3 @@ fn parse_char(lex: &mut logos::Lexer<Token>) -> Option<char> {
         }
     }
 }
-

@@ -2,11 +2,11 @@ pub mod block_stmt;
 pub mod conditional;
 pub mod control_stmt;
 
+pub mod enum_decl;
 pub mod function_decl;
 pub mod generic_decl;
 pub mod ty_decl;
 pub mod var_decl;
-pub mod enum_decl;
 
 pub mod struct_decl;
 pub mod trait_decl;
@@ -40,6 +40,22 @@ use crate::ast::{
 };
 use chumsky::prelude::*;
 use serde::Serialize;
+
+#[derive(Debug, Default, Clone, Serialize)]
+pub enum Visibility {
+    #[default]
+    Private,
+    Public,
+}
+
+impl Visibility {
+    pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
+        select! {
+            Token::Priv => Visibility::Private,
+            Token::Pub => Visibility::Public
+        }
+    }
+}
 
 #[derive(Debug, Clone, Serialize)]
 pub enum Stmt {

@@ -43,6 +43,25 @@ impl TyIdent {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct CallbackTy {
+    generics: Option<GenericDecl>,
+    args: Vec<Ty>,
+    return_ty: Option<Ty>
+}
+
+// impl CallbackTy {
+//     pub fn parser<'src>(
+//         stmt: impl Parser<'src, &'src [Token], Stmt, extra::Err<Rich<'src, Token>>> + Clone,
+//     ) -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
+//         let ident = Ident::parser().boxed();
+//         let ty = Ty::parser(stmt.clone()).boxed();
+//
+//         just(Token::Fn)
+//             .ignore_then(just(Token::Async))
+//     }
+// }
+
+#[derive(Debug, Clone, Serialize)]
 pub struct Ty {
     ty_ident: TyIdent,
     generic_bounds: Option<GenericDecl>,
@@ -77,6 +96,7 @@ impl Ty {
                 is_ptr: ref_kw.as_ref().is_some_and(|kw| *kw == Token::Star),
                 is_array: array.is_some(),
                 generic_bounds: generic,
-            }).labelled("Type Decleration")
+            })
+            .labelled("Type Decleration")
     }
 }
