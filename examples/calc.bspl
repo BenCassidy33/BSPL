@@ -12,7 +12,7 @@ enum Token {
 // short for calculator
 struct Calc
 
-fn Calc::parse(line: string): Token[] {
+fn Calc::parse(...line: string): Token[] {
     // ...
 }
 

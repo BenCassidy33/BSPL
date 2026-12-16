@@ -1,7 +1,7 @@
 use chumsky::prelude::*;
 use serde::Serialize;
 
-use crate::ast::{Ident, Token, generic_decl::GenericDecl};
+use crate::ast::{Expr, Ident, Token, generic_decl::GenericDecl};
 
 #[derive(Debug, Clone, Serialize)]
 pub enum TyIdent {
@@ -16,6 +16,7 @@ impl TyIdent {
         let self_ty = just(Token::SelfType).map(|_| Self::SelfTy);
 
         let builtin = select! {
+            Token::Unit => Self::Builtin(Token::Unit),
             Token::Bool => Self::Builtin(Token::Bool),
             Token::String => Self::Builtin(Token::String),
             Token::Char => Self::Builtin(Token::Char),
@@ -81,18 +82,45 @@ impl CallbackTy {
     }
 }
 
+#[derive(Debug, Default, Clone, Serialize)]
+pub enum TyMutability {
+    #[default]
+    Const,
+    Mut,
+}
+
+impl TyMutability {
+    pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
+        select! {
+            Token::Const => Self::Const,
+            Token::Mut => Self::Mut
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub enum Ty {
     Ty {
         ty_ident: TyIdent,
         generic_bounds: Option<GenericDecl>,
-
-        is_mut: bool,
-        is_ref: bool,
-        is_ptr: bool,
-        is_array: bool,
     },
 
+    Ref {
+        ty: Box<Ty>,
+        mutability: TyMutability,
+    },
+
+    Ptr {
+        ty: Box<Ty>,
+        mutability: TyMutability,
+    },
+
+    Array {
+        ty: Box<Ty>,
+        size: Option<Expr>,
+    },
+
+    SimpleUnion(Vec<Ty>),
     Callback(Box<CallbackTy>),
 }
 
@@ -102,32 +130,62 @@ impl Ty {
             let ty = ty.boxed();
             let ty_ident = TyIdent::parser().boxed();
             let generic_decl = GenericDecl::parser().boxed();
+            let ty_mut = TyMutability::parser().boxed();
+            let expr = Expr::parser().boxed();
 
-            let callback = CallbackTy::parser(ty)
+            let callback = CallbackTy::parser(ty.clone())
                 .boxed()
                 .map(|cb| Self::Callback(Box::new(cb)));
 
-            let ty = just(Token::Amp)
-                .or(just(Token::Star))
-                .or_not()
-                .then(just(Token::Mut).or_not())
-                .then(ty_ident)
+            let base = ty_ident
                 .then(generic_decl.or_not())
-                .then(
-                    just(Token::BracketOpen)
-                        .then(just(Token::BracketClose))
-                        .or_not(),
-                )
-                .map(|((((ref_kw, mut_kw), ident), generic), array)| Ty::Ty {
-                    ty_ident: ident,
-                    is_mut: mut_kw.is_some(),
-                    is_ref: ref_kw.as_ref().is_some_and(|kw| *kw == Token::Amp),
-                    is_ptr: ref_kw.as_ref().is_some_and(|kw| *kw == Token::Star),
-                    is_array: array.is_some(),
-                    generic_bounds: generic,
+                .map(|(ty_ident, generic_bounds)| Ty::Ty {
+                    ty_ident,
+                    generic_bounds,
                 });
 
-            choice((callback, ty))
+            let primary = choice((callback, base)).boxed();
+            let array_suffix = choice((
+                expr.clone()
+                    .map(Some)
+                    .delimited_by(just(Token::BracketOpen), just(Token::BracketClose)),
+                just(Token::BracketOpen)
+                    .then(just(Token::BracketClose))
+                    .to(None),
+            ));
+
+            let simple_union = primary
+                .clone()
+                .separated_by(just(Token::Pipe))
+                .at_least(2)
+                .collect::<Vec<_>>()
+                .map(Self::SimpleUnion);
+
+            let array = primary
+                .clone()
+                .then(array_suffix)
+                .map(|(ty, size)| Self::Array {
+                    ty: Box::new(ty),
+                    size,
+                });
+
+            let ty_ref = just(Token::Amp)
+                .ignore_then(ty_mut.clone().or_not())
+                .then(ty.clone())
+                .map(|(mutability, ty)| Self::Ref {
+                    ty: Box::new(ty),
+                    mutability: mutability.unwrap_or_default(),
+                });
+
+            let ptr = just(Token::Star)
+                .ignore_then(ty_mut.clone().or_not())
+                .then(ty.clone())
+                .map(|(mutability, ty)| Self::Ptr {
+                    ty: Box::new(ty),
+                    mutability: mutability.unwrap_or_default(),
+                });
+
+            choice((simple_union, ty_ref, ptr, array, primary))
         })
     }
 }

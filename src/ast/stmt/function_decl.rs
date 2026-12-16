@@ -6,21 +6,26 @@ use crate::ast::{
 };
 
 #[derive(Debug, Clone, Serialize)]
-pub struct SelfRef;
+pub struct SelfRef {
+    is_mut: bool,
+}
 
 impl SelfRef {
     pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
         just(Token::Amp)
-            .ignore_then(select! {
+            .ignore_then(just(Token::Mut).or_not())
+            .then_ignore(select! {
                 Token::Identifier(name) if name == "self" => name
             })
-            .to(SelfRef)
+            .map(|is_mut| SelfRef {
+                is_mut: is_mut.is_some(),
+            })
     }
 }
 
 #[derive(Debug, Clone, Serialize)]
 enum FunctionArgIdent {
-    AmpSelf,
+    AmpSelf { is_mut: bool },
     Ident(Ident),
 }
 
@@ -28,21 +33,28 @@ enum FunctionArgIdent {
 struct FunctionArg {
     ident: FunctionArgIdent,
     ty: Option<Ty>,
+    is_variadic: bool,
 }
 
 impl FunctionArg {
     pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
         let ident = Ident::parser().boxed();
-        let ident_arg = ident
+        let ident_arg = just(Token::TrippleDots)
+            .or_not()
+            .then(ident)
             .clone()
             .then(just(Token::Colon).ignore_then(Ty::parser()).or_not())
-            .map(|(ident, ty)| Self {
+            .map(|((dots, ident), ty)| Self {
+                is_variadic: dots.is_some(),
                 ident: FunctionArgIdent::Ident(ident),
                 ty,
             });
 
-        let amp_self = SelfRef::parser().map(|_| Self {
-            ident: FunctionArgIdent::AmpSelf,
+        let amp_self = SelfRef::parser().map(|self_ref| Self {
+            is_variadic: false,
+            ident: FunctionArgIdent::AmpSelf {
+                is_mut: self_ref.is_mut,
+            },
             ty: None,
         });
 

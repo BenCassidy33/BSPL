@@ -137,7 +137,7 @@ pub enum Token {
     CaretClose,
 
     #[token("|")]
-    Bar,
+    Pipe,
 
     #[token("struct")]
     Struct,

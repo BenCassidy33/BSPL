@@ -3,7 +3,7 @@ use serde::Serialize;
 
 use crate::{ast::Token, number::Number};
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub enum Ident {
     Ident(String),
     Path(Vec<String>),
