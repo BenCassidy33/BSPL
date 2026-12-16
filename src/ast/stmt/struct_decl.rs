@@ -2,10 +2,11 @@ use serde::Serialize;
 
 use chumsky::prelude::*;
 
-use crate::ast::{Ident, Token, generic_decl::GenericDecl, ty_decl::Ty};
+use crate::ast::{Ident, Token, Visibility, generic_decl::GenericDecl, ty_decl::Ty};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct StructMember {
+    visibility: Visibility,
     ident: Ident,
     ty: Ty,
 }
@@ -16,15 +17,22 @@ impl StructMember {
         let ident = Ident::parser().boxed();
         let ty = Ty::parser().boxed();
 
-        ident
+        Visibility::parser()
+            .or_not()
+            .then(ident)
             .then_ignore(just(Token::Colon))
             .then(ty)
-            .map(|(ident, ty)| Self { ident, ty })
+            .map(|((visibility, ident), ty)| Self {
+                visibility: visibility.unwrap_or_default(),
+                ident,
+                ty,
+            })
     }
 }
 
 #[derive(Debug, Clone, Serialize)]
 pub struct StructDecl {
+    visibility: Visibility,
     ident: Ident,
     generics: Option<GenericDecl>,
     members: Option<Vec<StructMember>>,
@@ -37,8 +45,10 @@ impl StructDecl {
         let generic_decl = GenericDecl::parser().boxed();
         let struct_member = StructMember::parser().boxed();
 
-        just(Token::Struct)
-            .ignore_then(ident)
+        Visibility::parser()
+            .or_not()
+            .then_ignore(just(Token::Struct))
+            .then(ident)
             .then(choice((
                 generic_decl
                     .or_not()
@@ -49,21 +59,24 @@ impl StructDecl {
                             .delimited_by(just(Token::BraceOpen), just(Token::BraceClose)),
                     )
                     .map(Some),
-
                 just(Token::SemiColon).or_not().to(None),
             )))
-            .map(|(ident, generics_and_members)| match generics_and_members {
-                Some((generics, members)) => Self {
-                    ident,
-                    generics,
-                    members: Some(members),
-                },
+            .map(
+                |((visibility, ident), generics_and_members)| match generics_and_members {
+                    Some((generics, members)) => Self {
+                        visibility: visibility.unwrap_or_default(),
+                        ident,
+                        generics,
+                        members: Some(members),
+                    },
 
-                None => Self {
-                    ident,
-                    generics: None,
-                    members: None,
+                    None => Self {
+                        visibility: visibility.unwrap_or_default(),
+                        ident,
+                        generics: None,
+                        members: None,
+                    },
                 },
-            })
+            )
     }
 }

@@ -38,7 +38,7 @@ impl MatchStmtCase {
 #[derive(Debug, Clone, Serialize)]
 pub struct MatchStmtArm {
     case: MatchStmtCase,
-    body: Either<Expr, BlockStmt>,
+    body: Either<Stmt, BlockStmt>,
 }
 
 impl MatchStmtArm {
@@ -49,7 +49,7 @@ impl MatchStmtArm {
 
         msc.then_ignore(just(Token::FatArrow))
             .then(choice((
-                Expr::parser().map(Either::Left),
+                stmt.clone().map(Either::Left),
                 BlockStmt::parser(stmt.clone()).map(Either::Right),
             )))
             .map(|(case, body)| Self { case, body })

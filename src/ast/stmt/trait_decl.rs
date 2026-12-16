@@ -1,10 +1,13 @@
 use chumsky::prelude::*;
 use serde::Serialize;
 
-use crate::ast::{Ident, Token, function_decl::FunctionSignature, generic_decl::GenericDecl};
+use crate::ast::{
+    Ident, Token, Visibility, function_decl::FunctionSignature, generic_decl::GenericDecl,
+};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct TraitDecl {
+    visibility: Visibility,
     ident: Ident,
     generics: Option<GenericDecl>,
     signatures: Vec<FunctionSignature>,
@@ -17,8 +20,10 @@ impl TraitDecl {
         let generics = GenericDecl::parser().boxed();
         let func_sig = FunctionSignature::parser().boxed();
 
-        just(Token::Trait)
-            .ignore_then(ident.clone())
+        Visibility::parser()
+            .or_not()
+            .then_ignore(just(Token::Trait))
+            .then(ident.clone())
             .then(generics.clone().or_not())
             .then(
                 func_sig
@@ -27,7 +32,8 @@ impl TraitDecl {
                     .collect::<Vec<_>>()
                     .delimited_by(just(Token::BraceOpen), just(Token::BraceClose)),
             )
-            .map(|((ident, generics), sigs)| Self {
+            .map(|(((visibility, ident), generics), sigs)| Self {
+                visibility: visibility.unwrap_or_default(),
                 ident,
                 generics,
                 signatures: sigs,

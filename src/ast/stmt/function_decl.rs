@@ -53,7 +53,7 @@ impl FunctionArg {
 #[derive(Debug, Clone, Serialize)]
 pub struct FunctionSignature {
     visibility: Visibility,
-    ident: Ident,
+    ident: Option<Ident>,
     is_async: bool,
     generics: Option<GenericDecl>,
     args: Vec<FunctionArg>,
@@ -69,7 +69,7 @@ impl FunctionSignature {
             .or_not()
             .then(just(Token::Async).or_not())
             .then_ignore(just(Token::Fn))
-            .then(Ident::parser())
+            .then(Ident::parser().or_not())
             .then(GenericDecl::parser().or_not())
             .then(choice((
                 FunctionArg::parser()

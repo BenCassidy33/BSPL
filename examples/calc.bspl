@@ -16,9 +16,9 @@ fn Calc::parse(line: string): Token[] {
     // ...
 }
 
-fn Calc::compute(left: Token, right: Token, op: Token): int {
+fn Calc::compute<T>(left: Token, right: Token, op: Token): fn(left, right): int {
     return match op {
-        Token::Add  => left + right,
+        Token::Add  => fn() { left + right },
         Token::Sub  => left - right,
         Token::Div  => left / right,
         Token::Mult => left * right,
@@ -33,8 +33,8 @@ pub fn main() {
         if line == "exit" break;
         let tokens = Calc::parse();
 
-        println("Result: ", Calc::compute(tokens[0], tokens[2], tokens[0]));
+        println("Result: ", Calc::compute(tokens[0], tokens[2], tokens[1]));
     }
 
-    println("Thank You For Calculating!")
+    println("Thank You For Calcing!")
 }
