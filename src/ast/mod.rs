@@ -28,11 +28,11 @@ use crate::{
 };
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AST {
+pub struct Ast {
     pub stmts: Vec<Stmt>,
 }
 
-impl AST {
+impl Ast {
     pub fn parse(src: &str) -> miette::Result<Self> {
         let lexer = Token::lexer(src);
 

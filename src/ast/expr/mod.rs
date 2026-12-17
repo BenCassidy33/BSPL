@@ -4,6 +4,7 @@ pub mod equality;
 pub mod ident;
 pub mod postfix;
 pub mod unary_op;
+pub mod path;
 
 use std::process::id;
 

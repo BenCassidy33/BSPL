@@ -1,4 +1,4 @@
-use bspl::ast::AST;
+use bspl::ast::Ast;
 
 fn main() -> miette::Result<()> {
     // let example = std::fs::read_to_string("./examples/calc.bspl").unwrap();
@@ -7,7 +7,7 @@ fn main() -> miette::Result<()> {
     }
     ";
 
-    let tree = AST::parse(&example)?;
+    let tree = Ast::parse(&example)?;
 
     println!("{:#?}", tree);
     Ok(())
