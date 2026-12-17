@@ -63,6 +63,7 @@ impl EnumDecl {
             .then(
                 enum_member
                     .separated_by(just(Token::Comma))
+                    .allow_trailing()
                     .collect::<Vec<_>>()
                     .delimited_by(just(Token::BraceOpen), just(Token::BraceClose)),
             )

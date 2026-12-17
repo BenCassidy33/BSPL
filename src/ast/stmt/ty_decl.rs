@@ -120,6 +120,10 @@ pub enum Ty {
         size: Option<Expr>,
     },
 
+    TupleTy {
+        parts: Vec<(TyMutability, Ty)>,
+    },
+
     SimpleUnion(Vec<Ty>),
     Callback(Box<CallbackTy>),
 }
@@ -169,6 +173,19 @@ impl Ty {
                     size,
                 });
 
+            let tuple_part = ty_mut
+                .clone()
+                .or_not()
+                .then(primary.clone())
+                .map(|(ty_mut, ty)| (ty_mut.unwrap_or_default(), ty));
+
+            let tuple = tuple_part
+                .clone()
+                .separated_by(just(Token::Comma))
+                .collect::<Vec<_>>()
+                .delimited_by(just(Token::ParenOpen), just(Token::ParenClose))
+                .map(|parts| Self::TupleTy { parts });
+
             let ty_ref = just(Token::Amp)
                 .ignore_then(ty_mut.clone().or_not())
                 .then(ty.clone())
@@ -185,7 +202,7 @@ impl Ty {
                     mutability: mutability.unwrap_or_default(),
                 });
 
-            choice((simple_union, ty_ref, ptr, array, primary))
+            choice((simple_union, ty_ref, ptr, array, tuple, primary))
         })
     }
 }
