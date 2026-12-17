@@ -10,8 +10,8 @@ use crate::ast::{
 
 #[derive(Debug, Clone, Serialize)]
 pub struct EnumMember {
-    ident: Ident,
-    tagged_type: Option<Ty>,
+    pub ident: Ident,
+    pub tagged_type: Option<Ty>,
 }
 
 impl EnumMember {
@@ -37,11 +37,11 @@ impl EnumMember {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct EnumDecl {
-    visibility: Visibility,
-    ident: Ident,
-    generics: Option<GenericDecl>,
-    ty_repr: Option<Ty>,
-    members: Vec<EnumMember>,
+    pub visibility: Visibility,
+    pub ident: Ident,
+    pub generics: Option<GenericDecl>,
+    pub ty_repr: Option<Ty>,
+    pub members: Vec<EnumMember>,
 }
 
 impl EnumDecl {
@@ -57,7 +57,6 @@ impl EnumDecl {
             .then(ident)
             .then(
                 generic_decl
-                    .delimited_by(just(Token::CaretOpen), just(Token::CaretClose))
                     .or_not(),
             )
             .then(just(Token::Colon).ignore_then(Ty::parser()).or_not())

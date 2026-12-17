@@ -3,7 +3,7 @@ use chumsky::prelude::*;
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
-pub struct Generic(Ident, Option<Vec<Ident>>);
+pub struct Generic(pub Ident, pub Option<Vec<Ident>>);
 
 impl Generic {
     pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
@@ -29,7 +29,7 @@ impl Generic {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct GenericDecl(Vec<Generic>);
+pub struct GenericDecl(pub Vec<Generic>);
 
 impl GenericDecl {
     pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {

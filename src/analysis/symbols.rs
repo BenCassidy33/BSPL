@@ -1,6 +1,9 @@
 use std::collections::HashMap;
 
-use crate::ast::Ident;
+use crate::{
+    analysis::{Resolvable, ty::TypeId},
+    ast::Ident,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SymbolId(u32);
@@ -12,9 +15,33 @@ impl SymbolId {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct Symbol {
-    symbol_id: SymbolId,
+pub struct VariableSymbol {
+    id: SymbolId,
     ident: Ident,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct GenericSymbol {
+    id: SymbolId,
+    ident: Ident,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Symbol {
+    Variable(VariableSymbol),
+    GenericSymbol(GenericSymbol),
+
+    Enum {
+        symbol_id: SymbolId,
+        generics: Vec<SymbolId>,
+        members: Vec<SymbolId>,
+    },
+
+    EnumMember {
+        parent_id: SymbolId,
+        ident: Ident,
+        tagged_type: Option<Resolvable<TypeId>>,
+    },
 }
 
 #[derive(Debug, Default)]
@@ -34,6 +61,10 @@ impl SymbolTable {
         SymbolId(id)
     }
 
+    pub fn get_symbol(&self, symbol_id: &SymbolId) -> Option<&Symbol> {
+        self.symbols.get(symbol_id)
+    }
+
     pub fn get_symbol_id_of(&self, symbol: &Symbol) -> Option<SymbolId> {
         for (id, sym) in &self.symbols {
             if sym == symbol {
@@ -44,11 +75,22 @@ impl SymbolTable {
         None
     }
 
-    pub fn insert_symbol_from_ident(&mut self, ident: Ident) -> SymbolId {
-        let symbol_id = self.next_symbol_id();
-        self.symbols.insert(symbol_id, Symbol { symbol_id, ident });
+    pub fn get_symbol_from_ident(&self, ident: &Ident) -> Option<SymbolId> {
+        for (id, sym) in &self.symbols {
+            match sym {
+                Symbol::Variable(variable_symbol) if variable_symbol.ident == *ident => {
+                    return Some(*id);
+                }
 
-        symbol_id
+                Symbol::GenericSymbol(generic_symbol) if generic_symbol.ident == *ident => {
+                    return Some(*id);
+                }
+
+                _ => continue,
+            }
+        }
+
+        None
     }
 
     pub fn insert_symbol(&mut self, symbol: Symbol) -> SymbolId {

@@ -4,10 +4,11 @@ use chumsky::primitive;
 
 use crate::{
     analysis::{
-        AnalysisContext,
+        AnalysisContext, Resolvable,
         symbols::{SymbolId, SymbolTable},
     },
     ast::{
+        Ident, Visibility,
         token::Token,
         ty_decl::{Ty, TyIdent},
     },
@@ -26,6 +27,25 @@ pub struct TypeId(u32);
 impl TypeId {
     pub fn id(&self) -> u32 {
         self.0
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Hash)]
+pub struct Type {
+    pub id: TypeId,
+    pub kind: TypeKind,
+}
+
+impl Type {
+    pub fn is_opaque(&self) -> bool {
+        matches!(
+            self.kind,
+            TypeKind::OpaqueNumerical
+                | TypeKind::OpaqueInt
+                | TypeKind::OpaqueUint
+                | TypeKind::OpaqueInt
+                | TypeKind::OpaqueSelf
+        )
     }
 }
 
@@ -49,48 +69,50 @@ pub enum TypeKind {
     },
 
     Pointer {
-        ty_id: TypeId,
+        ty_id: Resolvable<TypeId>,
         mutability: Mutability,
     },
 
     Reference {
-        ty_id: TypeId,
+        ty_id: Resolvable<TypeId>,
         mutability: Mutability,
     },
 
-    Array(TypeId),
+    Array(Resolvable<TypeId>),
 
     Struct {
         symbol_id: SymbolId,
-        generics: Vec<TypeId>,
+        generics: Vec<Resolvable<TypeId>>,
     },
 
     Enum {
         symbol_id: SymbolId,
-        generics: Vec<TypeId>,
+        generics: Vec<(SymbolId, Resolvable<TypeId>)>,
+        fields: Vec<(SymbolId, Option<Resolvable<TypeId>>)>,
     },
 
     Trait {
         symbol_id: SymbolId,
-        generics: Vec<TypeId>,
-        functions: Vec<TypeId>,
+        generics: Vec<Resolvable<TypeId>>,
+        functions: Vec<Resolvable<SymbolId>>,
     },
 
     Generic {
         symbol_id: SymbolId,
-        backings: Vec<TypeId>,
+        ident: Ident,
+        backings: Vec<Resolvable<TypeId>>,
     },
 
     Function {
         symbol_id: SymbolId,
-        params: Vec<TypeId>,
-        variadics: Vec<TypeId>,
-        generics: Vec<TypeId>,
+        params: Vec<(SymbolId, Resolvable<TypeId>)>,
+        variadics: (SymbolId, Resolvable<TypeId>),
+        generics: Vec<(SymbolId, Resolvable<TypeId>)>,
         return_ty: TypeId,
         is_async: bool,
     },
 
-    SimpleUnion(Vec<TypeId>),
+    SimpleUnion(Vec<Resolvable<TypeId>>),
 
     // any number type returned from an expression
     OpaqueNumerical,
@@ -110,7 +132,7 @@ pub enum TypeKind {
 #[derive(Debug)]
 pub struct TypeRegistery {
     next_type_id: u32,
-    types: HashMap<TypeId, TypeKind>,
+    types: HashMap<TypeId, Type>,
 }
 
 impl TypeRegistery {
@@ -152,22 +174,22 @@ impl TypeRegistery {
             let ty_id = self.insert_ty_kind(primitive);
 
             self.insert_ty_kind(TypeKind::Pointer {
-                ty_id,
+                ty_id: Resolvable::Resolved(ty_id),
                 mutability: Mutability::Const,
             });
 
             self.insert_ty_kind(TypeKind::Pointer {
-                ty_id,
+                ty_id: Resolvable::Resolved(ty_id),
                 mutability: Mutability::Mut,
             });
 
             self.insert_ty_kind(TypeKind::Reference {
-                ty_id,
+                ty_id: Resolvable::Resolved(ty_id),
                 mutability: Mutability::Const,
             });
 
             self.insert_ty_kind(TypeKind::Reference {
-                ty_id,
+                ty_id: Resolvable::Resolved(ty_id),
                 mutability: Mutability::Mut,
             });
         }
@@ -180,28 +202,58 @@ impl TypeRegistery {
         TypeId(id)
     }
 
-    pub fn get_typeid_of(&self, ty: &TypeKind) -> Option<TypeId> {
-        for (ty_id, ty_kind) in &self.types {
-            if ty_kind == ty {
-                return Some(*ty_id);
+    pub fn get_typeid_of(&self, ty: &TypeKind) -> Resolvable<TypeId> {
+        for (ty_id, typ) in &self.types {
+            if typ.kind == *ty {
+                return Resolvable::Resolved(*ty_id);
             }
         }
 
-        None
+        Resolvable::Unresolved
     }
 
-    pub fn insert_ty_kind(&mut self, ty_kind: TypeKind) -> TypeId {
-        if let Some(id) = self.get_typeid_of(&ty_kind) {
+    pub fn insert_type(&mut self, ty: Type) {
+        self.types.insert(ty.id, ty);
+    }
+
+    pub fn insert_ty_kind(&mut self, kind: TypeKind) -> TypeId {
+        if let Resolvable::Resolved(id) = self.get_typeid_of(&kind) {
             return id;
         }
 
         let id = self.next_type_id();
-        self.types.insert(id, ty_kind);
+        self.types.insert(id, Type { id, kind });
 
         id
     }
 
-    pub fn ty_to_ty_kind(&mut self, ctx: &AnalysisContext, ty: Ty) -> anyhow::Result<TypeKind> {
+    pub fn get_type_id_with_symbol_id(&self, symbol_id: SymbolId) -> Resolvable<TypeId> {
+        for (ty_id, ty) in &self.types {
+            match ty.kind {
+                TypeKind::Struct { symbol_id: id, .. } if symbol_id == id => {
+                    return Resolvable::Resolved(*ty_id);
+                }
+                TypeKind::Enum { symbol_id: id, .. } if symbol_id == id => {
+                    return Resolvable::Resolved(*ty_id);
+                }
+                TypeKind::Trait { symbol_id: id, .. } if symbol_id == id => {
+                    return Resolvable::Resolved(*ty_id);
+                }
+                TypeKind::Generic { symbol_id: id, .. } if symbol_id == id => {
+                    return Resolvable::Resolved(*ty_id);
+                }
+                TypeKind::Function { symbol_id: id, .. } if symbol_id == id => {
+                    return Resolvable::Resolved(*ty_id);
+                }
+
+                _ => continue,
+            }
+        }
+
+        Resolvable::Unresolved
+    }
+
+    pub fn ty_to_ty_kind(&self, ctx: &AnalysisContext, ty: &Ty) -> anyhow::Result<Resolvable<TypeKind>> {
         match ty {
             Ty::Ty {
                 ty_ident,
@@ -238,15 +290,19 @@ impl TypeRegistery {
                         _ => return Err(anyhow::anyhow!("Not a valid type.")),
                     };
 
-                    Ok(ty_kind)
+                    Ok(Resolvable::Resolved(ty_kind))
                 }
 
                 TyIdent::Ident(ident) => {
-                    // ctx.types.get_typeid_of(symbol);
-                    todo!();
+                    let Some(ident_sym_id) = ctx.symbols.get_symbol_from_ident(ident) else {
+                        return Ok(Resolvable::Unresolved);
+                    };
+
+                    dbg!(ident_sym_id);
+                    todo!()
                 }
 
-                TyIdent::SelfTy => Ok(TypeKind::OpaqueSelf),
+                TyIdent::SelfTy => Ok(Resolvable::Resolved(TypeKind::OpaqueSelf)),
             },
 
             Ty::Ref { ty, mutability } => todo!(),

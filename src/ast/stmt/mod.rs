@@ -42,7 +42,7 @@ use crate::ast::{
 use chumsky::prelude::*;
 use serde::Serialize;
 
-#[derive(Debug, Default, Clone, Serialize)]
+#[derive(Debug, Default, Clone, Serialize, PartialEq, Hash)]
 pub enum Visibility {
     #[default]
     Private,
