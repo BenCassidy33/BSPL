@@ -1,4 +1,4 @@
-use crate::ast::{Ident, Token};
+use crate::ast::{ident::Ident, Token};
 use chumsky::prelude::*;
 use serde::Serialize;
 

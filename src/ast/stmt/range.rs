@@ -3,7 +3,7 @@ use either::Either;
 use serde::Serialize;
 
 use crate::{
-    ast::{Ident, Token},
+    ast::{ident::Ident, Token},
     number::Number,
 };
 

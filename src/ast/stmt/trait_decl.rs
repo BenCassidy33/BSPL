@@ -2,7 +2,7 @@ use chumsky::prelude::*;
 use serde::Serialize;
 
 use crate::ast::{
-    Ident, Token, Visibility, function_decl::FunctionSignature, generic_decl::GenericDecl,
+    ident::Ident, Token, Visibility, function_decl::FunctionSignature, generic_decl::GenericDecl,
 };
 
 #[derive(Debug, Clone, Serialize)]

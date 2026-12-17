@@ -2,7 +2,7 @@ use chumsky::prelude::*;
 use either::Either;
 use serde::Serialize;
 
-use crate::ast::{Expr, Ident, Stmt, Token, block_stmt::BlockStmt};
+use crate::ast::{Expr, ident::Ident, Stmt, Token, block_stmt::BlockStmt};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct WhenStmt {

@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use chumsky::prelude::*;
 
-use crate::ast::{Ident, Token, Visibility, generic_decl::GenericDecl, ty_decl::Ty};
+use crate::ast::{ident::Ident, Token, Visibility, generic_decl::GenericDecl, ty_decl::Ty};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct StructMember {

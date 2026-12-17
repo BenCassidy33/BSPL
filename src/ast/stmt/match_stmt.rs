@@ -3,7 +3,7 @@ use either::Either;
 use serde::Serialize;
 
 use crate::ast::{
-    Expr, Ident, Stmt, Token, block_stmt::BlockStmt, destructure::Destructure, range::RangeStmt,
+    Expr, ident::Ident, Stmt, Token, block_stmt::BlockStmt, destructure::Destructure, range::RangeStmt,
 };
 
 #[derive(Debug, Clone, Serialize)]

@@ -1,7 +1,7 @@
 use chumsky::prelude::*;
 use serde::Serialize;
 
-use crate::ast::{Expr, Ident, Token, generic_decl::GenericDecl};
+use crate::ast::{Expr, ident::Ident, Token, generic_decl::GenericDecl};
 
 #[derive(Debug, Clone, Serialize)]
 pub enum TyIdent {

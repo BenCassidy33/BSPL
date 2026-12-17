@@ -2,7 +2,7 @@ use chumsky::prelude::*;
 use serde::Serialize;
 
 use crate::ast::{
-    Ident, Stmt, Token,
+    ident::Ident, Stmt, Token,
     block_stmt::BlockStmt,
     destructure::Destructure,
     ty_decl::Ty,

@@ -4,7 +4,7 @@ use chumsky::prelude::*;
 use either::Either;
 use serde::Serialize;
 
-use crate::ast::{Ident, Token, ty_decl::TyIdent};
+use crate::ast::{ident::Ident, Token, ty_decl::TyIdent};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct StructDestructPart {
