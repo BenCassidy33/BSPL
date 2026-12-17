@@ -3,7 +3,7 @@ use either::Either;
 use serde::Serialize;
 
 use crate::ast::{
-    Expr, ident::Ident, Stmt, Token, block_stmt::BlockStmt, destructure::Destructure, range::RangeStmt,
+    Expr, Stmt, Token, block_stmt::BlockStmt, destructure::Destructure, ident::Ident, ident_or_path::IdentOrPath, range::RangeStmt
 };
 
 #[derive(Debug, Clone, Serialize)]
@@ -23,9 +23,7 @@ impl MatchStmtCase {
             RangeStmt::parser().map(Self::Range),
             destruct.map(Self::Destructure),
             ident.map(|ident| {
-                if let Ident::Ident(ref ident) = ident
-                    && ident == "_"
-                {
+                if ident == "_" {
                     Self::Wildcard(None)
                 } else {
                     Self::Wildcard(Some(ident))
@@ -58,7 +56,7 @@ impl MatchStmtArm {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct MatchStmt {
-    subject: Either<Ident, Expr>,
+    subject: Either<IdentOrPath, Expr>,
     arms: Vec<MatchStmtArm>,
 }
 
@@ -68,7 +66,7 @@ impl MatchStmt {
     ) -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
         just(Token::Match)
             .ignore_then(choice((
-                Ident::parser().map(Either::Left),
+                IdentOrPath::parser().map(Either::Left),
                 Expr::parser().map(Either::Right),
             )))
             .then(

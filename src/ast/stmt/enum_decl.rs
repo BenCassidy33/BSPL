@@ -2,8 +2,9 @@ use chumsky::prelude::*;
 use serde::Serialize;
 
 use crate::ast::{
-    ident::Ident, Stmt, Visibility,
+    Stmt, Visibility,
     generic_decl::{self, GenericDecl},
+    ident::Ident,
     token::Token,
     ty_decl::Ty,
 };
@@ -25,13 +26,7 @@ impl EnumMember {
                 ty.delimited_by(just(Token::ParenOpen), just(Token::ParenClose))
                     .or_not(),
             )
-            .try_map(|(ident, ty), span| match ident {
-                Ident::Ident(_) => Ok(Self {
-                    ident,
-                    tagged_type: ty,
-                }),
-                _ => Err(Rich::custom(span, "Expected Ident, found Path")),
-            })
+            .map(|(ident, tagged_type)| Self { ident, tagged_type })
     }
 }
 

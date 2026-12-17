@@ -1,18 +1,20 @@
 use chumsky::prelude::*;
 use serde::Serialize;
 
-use crate::ast::{Expr, ident::Ident, Token, generic_decl::GenericDecl};
+use crate::ast::{
+    Expr, Token, generic_decl::GenericDecl, ident::Ident, ident_or_path::IdentOrPath,
+};
 
 #[derive(Debug, Clone, Serialize)]
 pub enum TyIdent {
     Builtin(Token),
-    Ident(Ident),
+    IdentOrPath(IdentOrPath),
     SelfTy,
 }
 
 impl TyIdent {
     pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
-        let ident = Ident::parser().map(Self::Ident);
+        let ident_or_path = IdentOrPath::parser().map(Self::IdentOrPath);
         let self_ty = just(Token::SelfType).map(|_| Self::SelfTy);
 
         let builtin = select! {
@@ -39,7 +41,7 @@ impl TyIdent {
             Token::Float64 => Self::Builtin(Token::Float64),
         };
 
-        choice((self_ty, builtin, ident))
+        choice((self_ty, builtin, ident_or_path))
     }
 }
 

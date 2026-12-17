@@ -1,3 +1,5 @@
+use std::ops::{Deref, DerefMut};
+
 use chumsky::prelude::*;
 use serde::Serialize;
 
@@ -7,18 +9,33 @@ use crate::{
 };
 
 #[derive(Debug, Clone, PartialEq, Serialize, Hash)]
-pub enum Ident {
-    Ident(String),
-    Path(Path),
-}
+pub struct Ident(String);
 
 impl Ident {
     pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
-        let ident = select! {
+        select! {
             Token::Identifier(ident) => ident
         }
-        .map(Self::Ident);
+        .map(Self)
+    }
+}
 
-        choice((Path::parser().map(Self::Path), ident))
+impl Deref for Ident {
+    type Target = String;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl DerefMut for Ident {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
+}
+
+impl PartialEq<&str> for Ident {
+    fn eq(&self, other: &&str) -> bool {
+        self.0 == *other
     }
 }

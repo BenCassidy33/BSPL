@@ -1,20 +1,21 @@
-use crate::ast::{ident::Ident, Token};
+use crate::ast::{Token, ident::Ident, ident_or_path::IdentOrPath};
 use chumsky::prelude::*;
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
-pub struct Generic(pub Ident, pub Option<Vec<Ident>>);
+pub struct Generic(pub Ident, pub Option<Vec<IdentOrPath>>);
 
 impl Generic {
     pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
         let ident = Ident::parser().boxed();
+        let ident_or_path = IdentOrPath::parser().boxed();
 
         ident
             .clone()
             .then(
                 just(Token::Colon)
                     .then(
-                        ident
+                        ident_or_path
                             .clone()
                             .separated_by(just(Token::Plus))
                             .collect::<Vec<_>>(),

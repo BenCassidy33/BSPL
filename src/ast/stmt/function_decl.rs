@@ -2,7 +2,8 @@ use chumsky::prelude::*;
 use serde::Serialize;
 
 use crate::ast::{
-    ident::Ident, Stmt, Token, Visibility, block_stmt::BlockStmt, generic_decl::GenericDecl, ty_decl::Ty,
+    Stmt, Token, Visibility, block_stmt::BlockStmt, generic_decl::GenericDecl, ident::Ident,
+    ident_or_path::IdentOrPath, ty_decl::Ty,
 };
 
 #[derive(Debug, Clone, Serialize)]
@@ -65,7 +66,7 @@ impl FunctionArg {
 #[derive(Debug, Clone, Serialize)]
 pub struct FunctionSignature {
     visibility: Visibility,
-    ident: Option<Ident>,
+    ident: IdentOrPath,
     is_async: bool,
     generics: Option<GenericDecl>,
     args: Vec<FunctionArg>,
@@ -81,7 +82,7 @@ impl FunctionSignature {
             .or_not()
             .then(just(Token::Async).or_not())
             .then_ignore(just(Token::Fn))
-            .then(Ident::parser().or_not())
+            .then(IdentOrPath::parser())
             .then(GenericDecl::parser().or_not())
             .then(choice((
                 FunctionArg::parser()
