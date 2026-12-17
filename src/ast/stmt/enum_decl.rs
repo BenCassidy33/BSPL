@@ -55,10 +55,7 @@ impl EnumDecl {
             .or_not()
             .then_ignore(just(Token::Enum))
             .then(ident)
-            .then(
-                generic_decl
-                    .or_not(),
-            )
+            .then(generic_decl.or_not())
             .then(just(Token::Colon).ignore_then(Ty::parser()).or_not())
             .then(
                 enum_member
