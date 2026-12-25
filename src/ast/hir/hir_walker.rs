@@ -1,51 +1,25 @@
 use std::collections::HashMap;
 
-use crate::ast::{hir::nodes::HIRType, nodes::*, visitor::AstWalker};
+use serde::Serialize;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Id(pub u32);
+use crate::ast::{
+    hir::{HIR, ScopeId},
+    nodes::*,
+    visitor::AstWalker,
+};
 
-#[derive(Debug, PartialEq, Hash)]
-pub struct HIRSymbol {
-    id: Id,
-    ident: IdentOrPath,
+#[derive(Debug)]
+pub struct HIRWalker<'a> {
+    hir: &'a mut HIR,
 }
 
-#[derive(Debug, PartialEq, Hash)]
-pub struct HIRScope {}
-
-#[derive(Debug, Default)]
-pub struct HIRWalker {
-    next_symbol_id: u32,
-    next_scope_id: u32,
-
-    variables: HashMap<Id, HIRSymbol>,
-    types: HashMap<Id, HIRType>,
-    scopes: HashMap<Id, HIRScope>,
-}
-
-impl HIRWalker {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    #[inline]
-    fn next_id(id: &mut u32) -> Id {
-        let i = *id;
-        *id += 1;
-        Id(i)
-    }
-
-    pub fn next_symbol_id(&mut self) -> Id {
-        Self::next_id(&mut self.next_symbol_id)
-    }
-
-    pub fn next_scope_id(&mut self) -> Id {
-        Self::next_id(&mut self.next_scope_id)
+impl<'a> HIRWalker<'a> {
+    pub fn new(hir: &'a mut HIR) -> Self {
+        Self { hir }
     }
 }
 
-impl AstWalker for HIRWalker {
+impl<'a> AstWalker for HIRWalker<'a> {
     fn visit_variable_decleration(&mut self, node: &VariableDecleration) {
         todo!()
     }
