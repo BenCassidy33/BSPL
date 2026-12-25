@@ -73,6 +73,9 @@ pub enum Token {
     #[token(";")]
     SemiColon,
 
+    #[regex(r"\r\n|\n|\r")]
+    NewLine,
+
     #[token(":")]
     Colon,
 
@@ -310,7 +313,7 @@ pub enum Token {
     #[regex(r"[a-zA-Z_][a-zA-Z0-9_]*", |lex| lex.slice().to_string())]
     Identifier(String),
 
-    #[regex(r"[ \t\n\r]+", logos::skip)]
+    #[regex(r"[ \t]+", logos::skip)]
     Whitespace,
 
     #[regex("//", skip_line_comment)]

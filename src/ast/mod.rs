@@ -1,29 +1,14 @@
-pub mod expr;
-pub mod stmt;
+pub mod hir;
+pub mod nodes;
 pub mod token;
-
-pub use expr::*;
-pub use stmt::*;
+pub mod visitor;
 
 use chumsky::prelude::*;
 use logos::Logos;
 use serde::Serialize;
 
 use crate::{
-    ast::{
-        block_stmt::BlockStmt,
-        enum_decl::EnumDecl,
-        function_decl::FunctionDecl,
-        if_stmt::IfStmt,
-        loops::{LoopStmt, WhileStmt},
-        match_stmt::MatchStmt,
-        range::RangeStmt,
-        struct_decl::StructDecl,
-        token::Token,
-        trait_decl::TraitDecl,
-        var_decl::VariableDecleration,
-        when_stmt::WhenStmt,
-    },
+    ast::{nodes::{stmt::Stmt, *}, token::Token},
     errors::SyntaxError,
 };
 
@@ -41,7 +26,7 @@ impl Ast {
 
         for (token, span) in lexer.spanned() {
             if let Ok(token) = token {
-                if token == Token::LineComment {
+                if token == Token::LineComment || token == Token::NewLine {
                     continue;
                 }
 
@@ -61,9 +46,16 @@ impl Ast {
     }
 
     pub fn parser<'src>() -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> {
+        let terminator = just(Token::SemiColon).or(just(Token::NewLine)).repeated();
+
         Stmt::parser()
+            .then_ignore(terminator)
             .repeated()
             .collect::<Vec<_>>()
             .map(|stmts| Self { stmts })
+    }
+
+    pub fn to_json(&self) -> serde_json::Result<String> {
+        serde_json::to_string_pretty(self)
     }
 }

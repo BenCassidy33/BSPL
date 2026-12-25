@@ -1,0 +1,64 @@
+use chumsky::prelude::*;
+use serde::Serialize;
+
+use crate::ast::{nodes::{GenericDecl, Ident, Ty, stmt::Visibility}, token::Token};
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EnumMember {
+    pub ident: Ident,
+    pub tagged_type: Option<Ty>,
+}
+
+impl EnumMember {
+    pub fn parser<'src>()
+    -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> + 'src {
+        let ident = Ident::parser().boxed();
+        let ty = Ty::parser().boxed();
+
+        ident
+            .then(
+                ty.delimited_by(just(Token::ParenOpen), just(Token::ParenClose))
+                    .or_not(),
+            )
+            .map(|(ident, tagged_type)| Self { ident, tagged_type })
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EnumDecl {
+    pub visibility: Visibility,
+    pub ident: Ident,
+    pub generics: Option<GenericDecl>,
+    pub ty_repr: Option<Ty>,
+    pub members: Vec<EnumMember>,
+}
+
+impl EnumDecl {
+    pub fn parser<'src>()
+    -> impl Parser<'src, &'src [Token], Self, extra::Err<Rich<'src, Token>>> + 'src {
+        let ident = Ident::parser();
+        let enum_member = EnumMember::parser();
+        let generic_decl = GenericDecl::parser();
+
+        Visibility::parser()
+            .or_not()
+            .then_ignore(just(Token::Enum))
+            .then(ident)
+            .then(generic_decl.or_not())
+            .then(just(Token::Colon).ignore_then(Ty::parser()).or_not())
+            .then(
+                enum_member
+                    .separated_by(just(Token::Comma))
+                    .allow_trailing()
+                    .collect::<Vec<_>>()
+                    .delimited_by(just(Token::BraceOpen), just(Token::BraceClose)),
+            )
+            .map(|((((vis, ident), generics), ty_repr), members)| Self {
+                visibility: vis.unwrap_or_default(),
+                ident,
+                generics,
+                ty_repr,
+                members,
+            })
+    }
+}
