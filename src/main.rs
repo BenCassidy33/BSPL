@@ -1,16 +1,11 @@
-use bspl::ast::{Ast, hir::HIR};
+use std::path::PathBuf;
+
+use bspl::ast::module::Module;
 
 fn main() -> miette::Result<()> {
-    // let example = std::fs::read_to_string("./examples/calc.bspl").unwrap();
-    let example = r#"
-let x = 10;
-let y = x + 10;
-"#;
-
-    let ast = Ast::parse(example)?;
-    let hir = HIR::from(&ast);
-
-    dbg!(hir);
+    let path = PathBuf::from("./examples/basic.bspl");
+    let module = Module::parse(path)?;
+    println!("{}", module.into_json());
 
     Ok(())
 }

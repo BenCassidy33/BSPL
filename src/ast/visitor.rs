@@ -1,5 +1,5 @@
 use crate::ast::{
-    Ast,
+    Ast, Module,
     nodes::{expr::Expr, stmt::Stmt, *},
 };
 
@@ -15,7 +15,13 @@ macro_rules! create_visitors {
 
 pub trait AstWalker {
     fn visit_ast(&mut self, ast: &Ast) {
-        for stmt in &ast.stmts {
+        for module in &ast.modules {
+            self.visit_module(module);
+        }
+    }
+
+    fn visit_module(&mut self, module: &Module) {
+        for stmt in &module.stmts {
             self.visit_stmt(stmt);
         }
     }
