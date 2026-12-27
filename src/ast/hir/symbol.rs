@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use chumsky::span::SimpleSpan;
 use derive_more::Constructor;
 use serde::Serialize;
 
@@ -8,8 +9,15 @@ use crate::ast::{
     nodes::{Ident, IdentOrPath, VariableDecleration},
 };
 
-#[derive(Debug, PartialEq, Serialize)]
-pub enum HIRSymbol {
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct HIRSymbol {
+    pub id: SymbolId,
+    pub kind: HIRSymbolKind,
+    pub span: SimpleSpan,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub enum HIRSymbolKind {
     Variable(HIRVariable),
     Function(HIRFunction),
     Struct(HIRStruct),
@@ -18,66 +26,94 @@ pub enum HIRSymbol {
     Generic(HIRGeneric),
 }
 
-#[derive(Debug, PartialEq, Serialize, Constructor)]
+impl HIRSymbol {
+    pub fn get_id(&self) -> &SymbolId {
+        &self.id
+    }
+
+    pub fn get_ident(&self) -> &Ident {
+        match &self.kind {
+            HIRSymbolKind::Variable(hirvariable) => &hirvariable.ident,
+            HIRSymbolKind::Function(hirfunction) => match &hirfunction.ident {
+                IdentOrPath::Ident(ident) => ident,
+                IdentOrPath::Path(path) => path.parts.last().expect("Empty Identifier!"),
+            },
+            HIRSymbolKind::Struct(hirstruct) => &hirstruct.ident,
+            HIRSymbolKind::Enum(hirenum) => &hirenum.ident,
+            HIRSymbolKind::Trait(hirtrait) => &hirtrait.ident,
+            HIRSymbolKind::Generic(hirgeneric) => &hirgeneric.ident,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Constructor)]
 pub struct HIRVariable {
-    pub id: SymbolId,
+    pub type_id: Option<TypeId>,
     pub ident: Ident,
     pub scope: ScopeId,
+    pub span: SimpleSpan,
 }
 
-#[derive(Debug, PartialEq, Serialize, Constructor)]
+#[derive(Debug, Clone, PartialEq, Serialize, Constructor)]
 pub struct HIRFunction {
-    pub id: SymbolId,
     pub ident: IdentOrPath,
     pub scope: ScopeId,
+    pub args: Vec<SymbolId>,
 }
 
-#[derive(Debug, PartialEq, Serialize, Constructor)]
+#[derive(Debug, Clone, PartialEq, Serialize, Constructor)]
+pub struct HIRFunctionArg {
+    pub ident: Ident,
+    pub type_id: Option<TypeId>,
+    pub span: SimpleSpan,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Constructor)]
 pub struct HIRStruct {
-    pub id: SymbolId,
     pub struct_scope: ScopeId,
     pub ident: Ident,
     pub generics: Vec<SymbolId>,
     pub fields: Vec<SymbolId>,
+    pub span: SimpleSpan,
 }
 
-#[derive(Debug, PartialEq, Serialize, Constructor)]
+#[derive(Debug, Clone, PartialEq, Serialize, Constructor)]
 pub struct HIRStructField {
-    pub id: SymbolId,
     pub scope: ScopeId,
     pub ident: Ident,
     pub ty: TypeId,
+    pub span: SimpleSpan,
 }
 
-#[derive(Debug, PartialEq, Serialize, Constructor)]
+#[derive(Debug, Clone, PartialEq, Serialize, Constructor)]
 pub struct HIREnum {
-    pub id: SymbolId,
     pub scope: ScopeId,
     pub generics: Vec<SymbolId>,
     pub ident: Ident,
     pub variants: Vec<SymbolId>,
+    pub span: SimpleSpan,
 }
 
-#[derive(Debug, PartialEq, Serialize, Constructor)]
+#[derive(Debug, Clone, PartialEq, Serialize, Constructor)]
 pub struct HIREnumVariant {
-    pub id: SymbolId,
     pub scope: ScopeId,
     pub ident: Ident,
     pub tagged_ty: Option<TypeId>,
+    pub span: SimpleSpan,
 }
 
-#[derive(Debug, PartialEq, Serialize, Constructor)]
+#[derive(Debug, Clone, PartialEq, Serialize, Constructor)]
 pub struct HIRTrait {
-    pub id: SymbolId,
     pub ident: Ident,
     pub members: Vec<SymbolId>,
+    pub span: SimpleSpan,
 }
 
-#[derive(Debug, PartialEq, Serialize, Constructor)]
+#[derive(Debug, Clone, PartialEq, Serialize, Constructor)]
 pub struct HIRGeneric {
-    pub id: SymbolId,
     pub ident: Ident,
     pub bounds: Vec<TypeId>,
+    pub span: SimpleSpan,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
@@ -98,5 +134,9 @@ impl HIRSymbolTable {
         let id = self.next_symbol_id;
         self.next_symbol_id += 1;
         SymbolId(id)
+    }
+
+    pub fn insert_symbol(&mut self, symbol: HIRSymbol) {
+        self.table.insert(*symbol.get_id(), symbol);
     }
 }

@@ -1,4 +1,4 @@
-use bspl::ast::{Ast, hir};
+use bspl::ast::{Ast, hir::HIR};
 
 fn main() -> miette::Result<()> {
     // let example = std::fs::read_to_string("./examples/calc.bspl").unwrap();
@@ -8,7 +8,9 @@ let y = x + 10;
 "#;
 
     let ast = Ast::parse(example)?;
-    hir::analyze(&ast);
+    let hir = HIR::from(&ast);
+
+    dbg!(hir);
 
     Ok(())
 }

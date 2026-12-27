@@ -26,37 +26,33 @@ pub enum Mutability {
     Mut,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Resolvable<I, T> {
+    Resolved { id: I, backing: T },
+    Unresolved(T),
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 pub struct ScopeId(pub u32);
 
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
 pub struct HIR {
     types: HIRTypeRegistery,
     symbols: HIRSymbolTable,
     scopes: HIRScopeRegistery,
 }
 
-impl HIR {
-    pub fn new() -> Self {
-        Self {
+impl From<&Ast> for HIR {
+    fn from(ast: &Ast) -> Self {
+        let mut hir = Self {
             types: HIRTypeRegistery::new(),
             symbols: HIRSymbolTable::new(),
-            scopes: HIRScopeRegistery::new(),
-        }
+            scopes: HIRScopeRegistery::new(ast.span),
+        };
+
+        let mut walker = HIRWalker::new(&mut hir);
+        walker.visit_ast(ast);
+
+        hir
     }
-}
-
-pub fn analyze(ast: &Ast) -> HIR {
-    let mut hir = HIR::new();
-    let mut walker = HIRWalker::new(&mut hir);
-
-    walker.visit_ast(ast);
-
-    hir
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Resolvable<I, T> {
-    Resolved { id: I, backing: T },
-    Unresolved(T),
 }

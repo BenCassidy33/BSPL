@@ -3,8 +3,12 @@ use std::collections::HashMap;
 use serde::Serialize;
 
 use crate::ast::{
-    hir::{HIR, ScopeId},
-    nodes::*,
+    hir::{
+        HIR, ScopeId,
+        symbol::{HIRSymbol, HIRVariable, SymbolId},
+        types::TypeKind,
+    },
+    nodes::{stmt::Stmt, *},
     visitor::AstWalker,
 };
 

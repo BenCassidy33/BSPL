@@ -1,5 +1,7 @@
 use std::collections::HashMap;
 
+use chumsky::span::SimpleSpan;
+use derive_more::Constructor;
 use either::Either;
 use serde::Serialize;
 
@@ -8,11 +10,12 @@ use crate::ast::{hir::symbol::SymbolId, nodes::IdentOrPath};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 pub struct TypeId(pub u32);
 
-#[derive(Debug, PartialEq, Serialize)]
+#[derive(Debug, PartialEq, Serialize, Constructor)]
 pub struct HIRType {
     pub id: TypeId,
     pub name: IdentOrPath,
     pub kind: TypeKind,
+    pub span: SimpleSpan,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -70,5 +73,9 @@ impl HIRTypeRegistery {
         let id = self.next_type_id;
         self.next_type_id += 1;
         TypeId(id)
+    }
+
+    pub fn get_type_id_of(&self, ty: TypeKind) -> TypeId {
+        todo!()
     }
 }

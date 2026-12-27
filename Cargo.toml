@@ -5,7 +5,7 @@ edition = "2024"
 
 [dependencies]
 anyhow = "1.0.105"
-chumsky = { version = "0.14.2", features = ["lexical-numbers", "bytes"] }
+chumsky = { version = "0.14.2", features = ["lexical-numbers", "bytes", "serde"] }
 cranelift = "0.138.1"
 cranelift-frontend = "0.138.1"
 cranelift-jit = "0.138.1"
