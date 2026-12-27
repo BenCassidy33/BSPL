@@ -1,11 +1,11 @@
 use std::path::PathBuf;
 
-use bspl::ast::module::Module;
+use bspl::ast::Ast;
 
 fn main() -> miette::Result<()> {
-    let path = PathBuf::from("./examples/basic.bspl");
-    let module = Module::parse(path)?;
-    println!("{}", module.into_json());
+    let path = vec![PathBuf::from("./examples/basic.bspl")];
+    let ast = Ast::parse(path)?;
+    println!("{}", ast.into_json());
 
     Ok(())
 }

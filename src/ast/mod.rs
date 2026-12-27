@@ -1,8 +1,8 @@
 pub mod hir;
+pub mod module;
 pub mod nodes;
 pub mod token;
 pub mod visitor;
-pub mod module;
 
 use std::path::PathBuf;
 
@@ -31,6 +31,22 @@ impl<P: Into<PathBuf>> From<P> for NamedInput {
     }
 }
 
+#[derive(Debug, Serialize)]
 pub struct Ast {
     modules: Vec<Module>,
+}
+
+impl Ast {
+    pub fn parse<I: Into<NamedInput>>(inputs: Vec<I>) -> miette::Result<Self> {
+        let modules = inputs
+            .into_iter()
+            .map(|input| Module::parse(Into::<NamedInput>::into(input)))
+            .collect::<Result<Vec<_>, _>>()?;
+
+        Ok(Self { modules })
+    }
+
+    pub fn into_json(&self) -> String {
+        serde_json::to_string_pretty(self).unwrap()
+    }
 }
