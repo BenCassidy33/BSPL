@@ -1,7 +1,7 @@
 use chumsky::{extra::Full, prelude::*};
 use serde::Serialize;
 
-use crate::ast::{nodes::expr::Expr, token::Token};
+use crate::ast::{nodes::expr::{Expr, ExprKind}, token::Token};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum BinOp {
@@ -21,9 +21,9 @@ pub enum BinOp {
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct BinaryOp {
-    op: BinOp,
-    left: Expr,
-    right: Expr,
+    pub op: BinOp,
+    pub left: Expr,
+    pub right: Expr,
 }
 
 impl BinaryOp {
@@ -49,9 +49,12 @@ impl BinaryOp {
             Token::Xnor => BinOp::Xnor,
         };
 
-        choice((unary.clone(), postfix.clone(), atom.clone()))
-            .foldl(bin_op.then(expr.clone()).repeated(), |left, (op, right)| {
-                Expr::BinaryOp(Box::new(BinaryOp { op, left, right }))
-            })
+        choice((unary.clone(), postfix.clone(), atom.clone())).foldl_with(
+            bin_op.then(expr.clone()).repeated(),
+            |left, (op, right), extra| Expr {
+                kind: ExprKind::BinaryOp(Box::new(BinaryOp { op, left, right })),
+                span: extra.span(),
+            },
+        )
     }
 }

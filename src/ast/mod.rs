@@ -33,7 +33,7 @@ impl<P: Into<PathBuf>> From<P> for NamedInput {
 
 #[derive(Debug, Serialize)]
 pub struct Ast {
-    modules: Vec<Module>,
+    pub modules: Vec<Module>,
 }
 
 impl Ast {

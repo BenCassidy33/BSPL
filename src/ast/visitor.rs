@@ -1,6 +1,10 @@
 use crate::ast::{
     Ast, Module,
-    nodes::{expr::Expr, stmt::Stmt, *},
+    nodes::{
+        expr::{Expr, ExprKind},
+        stmt::Stmt,
+        *,
+    },
 };
 
 macro_rules! create_visitors {
@@ -47,12 +51,12 @@ pub trait AstWalker {
     }
 
     fn visit_expr(&mut self, expr: &Expr) {
-        match expr {
-            Expr::Atom(node) => self.visit_atom(node),
-            Expr::UnaryOp(node) => self.visit_unary_op(node),
-            Expr::BinaryOp(node) => self.visit_binary_op(node),
-            Expr::Equality(node) => self.visit_equality(node),
-            Expr::Postfix(node) => self.visit_postfix(node),
+        match expr.kind {
+            ExprKind::Atom(ref node) => self.visit_atom(node),
+            ExprKind::UnaryOp(ref node) => self.visit_unary_op(node),
+            ExprKind::BinaryOp(ref node) => self.visit_binary_op(node),
+            ExprKind::Equality(ref node) => self.visit_equality(node),
+            ExprKind::Postfix(ref node) => self.visit_postfix(node),
         }
     }
 

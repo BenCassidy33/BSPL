@@ -2,7 +2,13 @@ use chumsky::{extra::Full, prelude::*};
 use serde::Serialize;
 
 use crate::{
-    ast::{nodes::{Ident, expr::Expr}, token::Token},
+    ast::{
+        nodes::{
+            Ident,
+            expr::{Expr, ExprKind},
+        },
+        token::Token,
+    },
     number::Number,
 };
 
@@ -35,6 +41,9 @@ impl Atom {
             },
             grouped.clone(),
         ))
-        .map(Expr::Atom)
+        .map_with(|atom, extra| Expr {
+            kind: ExprKind::Atom(atom),
+            span: extra.span(),
+        })
     }
 }

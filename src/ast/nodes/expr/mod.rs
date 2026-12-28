@@ -12,10 +12,22 @@ use std::process::id;
 use chumsky::prelude::*;
 use serde::Serialize;
 
-use crate::{ast::{nodes::{Atom, BinaryOp, Equality, Ident, Postfix, UnaryOp}, token::Token}, number::Number};
+use crate::{
+    ast::{
+        nodes::{Atom, BinaryOp, Equality, Ident, Postfix, UnaryOp},
+        token::Token,
+    },
+    number::Number,
+};
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
-pub enum Expr {
+pub struct Expr {
+    pub kind: ExprKind,
+    pub span: SimpleSpan,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub enum ExprKind {
     Atom(Atom),
     UnaryOp(Box<UnaryOp>),
     BinaryOp(Box<BinaryOp>),

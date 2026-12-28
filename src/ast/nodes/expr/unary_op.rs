@@ -2,7 +2,8 @@ use chumsky::prelude::*;
 use serde::Serialize;
 
 use crate::{
-    ast::{nodes::expr::Expr, token::Token}, number::Number
+    ast::{nodes::expr::{Expr, ExprKind}, token::Token},
+    number::Number,
 };
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -26,15 +27,16 @@ impl UnaryOp {
             just(Token::Amp).to(3),
         ))
         .then(postfix.clone().or(atom.clone()))
-        .map(|(op, expr)| {
-            Expr::UnaryOp(Box::new(match op {
+        .map_with(|(op, expr), extra| Expr {
+            kind: ExprKind::UnaryOp(Box::new(match op {
                 0 => UnaryOp::Negate(expr),
                 1 => UnaryOp::Not(expr),
                 2 => UnaryOp::Deref(expr),
                 3 => UnaryOp::Ref(expr),
 
                 _ => unreachable!(),
-            }))
+            })),
+            span: extra.span(),
         })
     }
 }

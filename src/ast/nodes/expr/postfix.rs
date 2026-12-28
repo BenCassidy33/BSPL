@@ -1,7 +1,13 @@
 use chumsky::{extra::Full, prelude::*};
 use serde::Serialize;
 
-use crate::ast::{nodes::{Atom, Ident, expr::{Expr, TryKind}}, token::Token};
+use crate::ast::{
+    nodes::{
+        Atom, Ident,
+        expr::{Expr, ExprKind, TryKind},
+    },
+    token::Token,
+};
 
 #[derive(Debug, Clone)]
 pub enum PostfixKind {
@@ -45,11 +51,10 @@ impl Postfix {
         let member_access = just(Token::Dot)
             .to(false)
             .or(just(Token::Path).to(true))
-            .then(
-                ident
-                    .clone()
-                    .map(|ident| Expr::Atom(Atom::Identifier(ident))),
-            )
+            .then(ident.clone().map_with(|ident, extra| Expr {
+                kind: ExprKind::Atom(Atom::Identifier(ident)),
+                span: extra.span(),
+            }))
             .map(|(kind, target)| (PostfixKind::MemberAccess(kind), Some(target)));
 
         let array_access = expr
@@ -76,7 +81,7 @@ impl Postfix {
         let postfix_op = choice((function_call, ttry, array_access, member_access, inc, dec));
 
         atom.clone()
-            .foldl(postfix_op.repeated(), |subject, op| {
+            .foldl_with(postfix_op.repeated(), |subject, op, extra| {
                 let postfix = match op {
                     (PostfixKind::FunctionCall(args), None) => Postfix::FunctionCall {
                         callee: subject,
@@ -97,7 +102,10 @@ impl Postfix {
                     _ => unreachable!(),
                 };
 
-                Expr::Postfix(Box::new(postfix))
+                Expr {
+                    kind: ExprKind::Postfix(Box::new(postfix)),
+                    span: extra.span(),
+                }
             })
     }
 }

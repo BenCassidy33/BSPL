@@ -1,7 +1,10 @@
 use chumsky::{extra::Full, prelude::*};
 use serde::Serialize;
 
-use crate::ast::{nodes::expr::Expr, token::Token};
+use crate::ast::{
+    nodes::expr::{Expr, ExprKind},
+    token::Token,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum EqualityOp {
@@ -15,9 +18,9 @@ pub enum EqualityOp {
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Equality {
-    op: EqualityOp,
-    left: Expr,
-    right: Expr,
+    pub op: EqualityOp,
+    pub left: Expr,
+    pub right: Expr,
 }
 
 impl Equality {
@@ -35,6 +38,9 @@ impl Equality {
                 just(Token::FatArrow).to(EqualityOp::GreaterThanEq),
             )))
             .then(expr.clone())
-            .map(|((left, op), right)| Expr::Equality(Box::new(Equality { op, left, right })))
+            .map_with(|((left, op), right), extra| Expr {
+                kind: ExprKind::Equality(Box::new(Equality { op, left, right })),
+                span: extra.span(),
+            })
     }
 }
