@@ -4,19 +4,18 @@ use serde::Serialize;
 use crate::ast::{Token, nodes::expr::Expr};
 
 #[derive(Debug, Clone, Serialize)]
-enum JumpStmtKind {
+pub enum JumpStmtKind {
     Break,
     Continue,
     Yield,
-    Throw,
     Defer,
     Return,
 }
 
 #[derive(Debug, Clone, Serialize)]
 pub struct ControlStmt {
-    kind: JumpStmtKind,
-    body: Option<Expr>,
+    pub kind: JumpStmtKind,
+    pub body: Option<Expr>,
 }
 
 impl ControlStmt {

@@ -25,7 +25,7 @@ pub enum Token {
     #[token("async")]
     Async,
 
-    #[token("yeild")]
+    #[token("yield")]
     Yield,
 
     #[token("defer")]

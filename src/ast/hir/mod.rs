@@ -1,26 +1,15 @@
-use serde::Serialize;
+use crate::ast::hir::expr::HirExpr;
 
-use crate::ast::hir::symbol::HirSymbolTable;
-
+pub mod ctx;
 pub mod decl;
 pub mod expr;
+pub mod id;
 pub mod lowering;
 pub mod scope;
 pub mod stmt;
 pub mod symbol;
 pub mod types;
 
-type IdType = u32;
+pub mod diagnostics;
 
-#[derive(Debug, Serialize)]
-pub struct HirCtx {
-    symbols: HirSymbolTable,
-}
-
-impl HirCtx {
-    pub fn new() -> Self {
-        Self {
-            symbols: HirSymbolTable::default(),
-        }
-    }
-}
+type IdType = usize;

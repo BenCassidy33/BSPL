@@ -1,13 +1,22 @@
+use std::ops::{Index, IndexMut};
+
 use derive_more::Constructor;
 use serde::Serialize;
 
 use crate::ast::hir::{
     IdType,
+    id::{Id, IdGenerator},
     symbol::{DefId, LocalId},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Constructor)]
 pub struct ScopeId(IdType);
+
+impl Id for ScopeId {
+    fn from_usize(value: usize) -> Self {
+        Self(value)
+    }
+}
 
 #[derive(Debug, PartialEq, Serialize, Constructor)]
 pub struct Scope {
@@ -31,16 +40,28 @@ impl Scope {
 pub struct ScopeRegistery {
     pub scopes: Vec<Scope>,
     pub current_scope: ScopeId,
-    pub next_id: IdType,
+    pub id_gen: IdGenerator,
+}
+
+impl Index<ScopeId> for ScopeRegistery {
+    type Output = Scope;
+
+    fn index(&self, index: ScopeId) -> &Self::Output {
+        &self.scopes[index.0]
+    }
+}
+
+impl IndexMut<ScopeId> for ScopeRegistery {
+    fn index_mut(&mut self, index: ScopeId) -> &mut Self::Output {
+        &mut self.scopes[index.0]
+    }
 }
 
 impl ScopeRegistery {
     pub const PROGRAM_SCOPE_ID: IdType = 0;
 
     pub fn next_id(&mut self) -> ScopeId {
-        let id = self.next_id;
-        self.next_id += 1;
-        ScopeId(id)
+        self.id_gen.next_id()
     }
 
     pub fn new() -> Self {
@@ -49,7 +70,15 @@ impl ScopeRegistery {
         Self {
             scopes: vec![program],
             current_scope: ScopeId(0),
-            next_id: 1,
+            id_gen: IdGenerator::new(1),
         }
+    }
+
+    pub fn push_local(&mut self, id: LocalId, scope: ScopeId) {
+        self[scope].locals.push(id);
+    }
+
+    pub fn push_local_current(&mut self, id: LocalId) {
+        self.push_local(id, self.current_scope);
     }
 }

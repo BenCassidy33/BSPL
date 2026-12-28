@@ -3,13 +3,28 @@ use std::ops::{Deref, DerefMut, Index, IndexMut};
 use derive_more::Constructor;
 use serde::Serialize;
 
-use crate::ast::{hir::IdType, nodes::Ident};
+use crate::ast::{
+    hir::{IdType, ctx::HirCtx, id::Id, scope::ScopeId, stmt::{HirStmt, HirStmtId}, types::TypeId},
+    nodes::Ident,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Constructor)]
 pub struct DefId(IdType);
 
+impl Id for DefId {
+    fn from_usize(value: usize) -> Self {
+        Self(value)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Constructor)]
 pub struct LocalId(IdType);
+
+impl Id for LocalId {
+    fn from_usize(value: usize) -> Self {
+        Self(value)
+    }
+}
 
 #[derive(Debug, Serialize)]
 pub struct HirDef {
@@ -27,15 +42,34 @@ pub enum HirDefKind {
     Function,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Serialize, Hash)]
+pub enum Mutability {
+    Mutable,
+    StaticMut,
+    Static,
+    Constant,
+}
+
 #[derive(Debug, Serialize)]
-pub struct HirLocal {
+pub struct Local {
     pub id: LocalId,
     pub ident: Ident,
+    pub scope: ScopeId,
+    pub kind: LocalKind,
+}
+
+#[derive(Debug, Serialize)]
+pub enum LocalKind {
+    Variable {
+        ty: Option<TypeId>,
+        mutability: Mutability,
+        initalizer: HirStmt,
+    },
 }
 
 #[derive(Debug, Default, Serialize, Constructor)]
 pub struct LocalTable {
-    pub table: Vec<HirLocal>,
+    pub table: Vec<Local>,
 }
 
 impl LocalTable {
@@ -45,7 +79,7 @@ impl LocalTable {
 }
 
 impl Deref for LocalTable {
-    type Target = Vec<HirLocal>;
+    type Target = Vec<Local>;
 
     fn deref(&self) -> &Self::Target {
         &self.table
@@ -84,12 +118,12 @@ impl DerefMut for DefTable {
 }
 
 #[derive(Debug, Default, Serialize, Constructor)]
-pub struct HirSymbolTable {
+pub struct SymbolTable {
     pub defs: DefTable,
     pub locals: LocalTable,
 }
 
-impl Index<DefId> for HirSymbolTable {
+impl Index<DefId> for SymbolTable {
     type Output = HirDef;
 
     fn index(&self, index: DefId) -> &Self::Output {
@@ -97,27 +131,27 @@ impl Index<DefId> for HirSymbolTable {
     }
 }
 
-impl IndexMut<DefId> for HirSymbolTable {
+impl IndexMut<DefId> for SymbolTable {
     fn index_mut(&mut self, index: DefId) -> &mut Self::Output {
         &mut self.defs.table[index.0 as usize]
     }
 }
 
-impl Index<LocalId> for HirSymbolTable {
-    type Output = HirLocal;
+impl Index<LocalId> for SymbolTable {
+    type Output = Local;
 
     fn index(&self, index: LocalId) -> &Self::Output {
         &self.locals.table[index.0 as usize]
     }
 }
 
-impl IndexMut<LocalId> for HirSymbolTable {
+impl IndexMut<LocalId> for SymbolTable {
     fn index_mut(&mut self, index: LocalId) -> &mut Self::Output {
         &mut self.locals.table[index.0 as usize]
     }
 }
 
-impl HirSymbolTable {
+impl SymbolTable {
     pub fn next_def_id(&mut self) -> DefId {
         self.defs.next_id()
     }
@@ -126,7 +160,7 @@ impl HirSymbolTable {
         self.locals.next_id()
     }
 
-    pub fn push_local(&mut self, local: HirLocal) {
+    pub fn push_local(&mut self, local: Local) {
         self.locals.push(local);
     }
 
